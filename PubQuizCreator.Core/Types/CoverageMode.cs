@@ -1,8 +1,7 @@
-﻿namespace PubQuizCreator.Core.Types
+﻿namespace PubQuizCreator.Core.Types;
+
+public enum CoverageMode
 {
-    public enum CoverageMode
-    {
-        QuestionsToSlots,
-        IdeasToQuestions
-    }
+    QuestionsToSlots,
+    IdeasToQuestions
 }

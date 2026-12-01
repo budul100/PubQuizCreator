@@ -4,42 +4,41 @@ using PubQuizCreator.Core;
 using PubQuizCreator.Core.Interfaces;
 using PubQuizCreator.Services.App.Models;
 
-namespace PubQuizCreator.Services.App
+namespace PubQuizCreator.Services.App;
+
+public class OllamaService(HttpClient httpClient, IConfiguration configuration)
+    : IEmbeddingService
 {
-    public class OllamaService(HttpClient httpClient, IConfiguration configuration)
-        : IEmbeddingService
+    #region Private Fields
+
+    private readonly string model = configuration["Ollama:EmbeddingModel"] ?? Constants.EmbeddingDefaultModel;
+
+    #endregion Private Fields
+
+    #region Public Methods
+
+    public async Task<float[]> GetEmbeddingAsync(string text, CancellationToken ct = default)
     {
-        #region Private Fields
+        var request = new OllamaEmbedRequest { Model = model, Input = text };
 
-        private readonly string model = configuration["Ollama:EmbeddingModel"] ?? Constants.EmbeddingDefaultModel;
+        using var response = await httpClient.PostAsJsonAsync("/api/embed", request, ct);
+        response.EnsureSuccessStatusCode();
 
-        #endregion Private Fields
+        var result = await response.Content.ReadFromJsonAsync<OllamaEmbedResponse>(ct)
+            ?? throw new InvalidOperationException("Ollama returned an empty response.");
 
-        #region Public Methods
+        var embedding = result.Embeddings?.FirstOrDefault();
 
-        public async Task<float[]> GetEmbeddingAsync(string text, CancellationToken ct = default)
+        // A vector of another size would fail later at the database, so it is rejected here
+        if (embedding == null
+            || embedding.Length != Constants.EmbeddingDimensions)
         {
-            var request = new OllamaEmbedRequest { Model = model, Input = text };
-
-            using var response = await httpClient.PostAsJsonAsync("/api/embed", request, ct);
-            response.EnsureSuccessStatusCode();
-
-            var result = await response.Content.ReadFromJsonAsync<OllamaEmbedResponse>(ct)
-                ?? throw new InvalidOperationException("Ollama returned an empty response.");
-
-            var embedding = result.Embeddings?.FirstOrDefault();
-
-            // A vector of another size would fail later at the database, so it is rejected here
-            if (embedding == null
-                || embedding.Length != Constants.EmbeddingDimensions)
-            {
-                throw new InvalidOperationException(
-                    $"Ollama returned no embedding with {Constants.EmbeddingDimensions} dimensions.");
-            }
-
-            return embedding;
+            throw new InvalidOperationException(
+                $"Ollama returned no embedding with {Constants.EmbeddingDimensions} dimensions.");
         }
 
-        #endregion Public Methods
+        return embedding;
     }
+
+    #endregion Public Methods
 }

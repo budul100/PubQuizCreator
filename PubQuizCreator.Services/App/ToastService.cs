@@ -1,19 +1,18 @@
-﻿namespace PubQuizCreator.Services.App
+﻿namespace PubQuizCreator.Services.App;
+
+public class ToastService
 {
-    public class ToastService
-    {
-        #region Public Events
+    #region Public Events
 
-        public event Action<string, bool>? OnShow;
+    public event Action<string, bool>? OnShow;
 
-        #endregion Public Events
+    #endregion Public Events
 
-        #region Public Methods
+    #region Public Methods
 
-        public void ShowError(string message) => OnShow?.Invoke(message, true);
+    public void ShowError(string message) => OnShow?.Invoke(message, true);
 
-        public void ShowSuccess(string message) => OnShow?.Invoke(message, false);
+    public void ShowSuccess(string message) => OnShow?.Invoke(message, false);
 
-        #endregion Public Methods
-    }
+    #endregion Public Methods
 }

@@ -1,19 +1,18 @@
-﻿namespace PubQuizCreator.Core.Models
+﻿namespace PubQuizCreator.Core.Models;
+
+public class Quiz
 {
-    public class Quiz
-    {
-        #region Public Properties
+    #region Public Properties
 
-        public DateOnly Date { get; set; }
+    public DateOnly Date { get; set; }
 
-        public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Guid.NewGuid();
 
-        public bool IsCompleted { get; set; } = false;
+    public bool IsCompleted { get; set; } = false;
 
-        public List<Round> Rounds { get; set; } = [];
+    public List<Round> Rounds { get; set; } = [];
 
-        public string Title { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
 
-        #endregion Public Properties
-    }
+    #endregion Public Properties
 }

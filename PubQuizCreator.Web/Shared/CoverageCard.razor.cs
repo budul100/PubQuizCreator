@@ -3,53 +3,52 @@ using PubQuizCreator.Core.Models;
 using PubQuizCreator.Core.Types;
 using PubQuizCreator.Services.Data;
 
-namespace PubQuizCreator.Web.Shared
+namespace PubQuizCreator.Web.Shared;
+
+public partial class CoverageCard
 {
-    public partial class CoverageCard
+    #region Private Fields
+
+    private List<Coverage> coverage = [];
+    private bool isLoading = true;
+
+    #endregion Private Fields
+
+    #region Public Properties
+
+    [Parameter] public CoverageMode Mode { get; set; } = CoverageMode.QuestionsToSlots;
+
+    [Parameter] public bool NavigateToQuestions { get; set; } = false;
+
+    [Parameter] public EventCallback<Guid> OnCategorySelected { get; set; }
+
+    #endregion Public Properties
+
+    #region Private Properties
+
+    private IEnumerable<Coverage> DisplayItems => Mode switch
     {
-        #region Private Fields
+        CoverageMode.IdeasToQuestions => coverage
+            .OrderBy(c => c.IsCoveredQuestions)
+            .ThenByDescending(c => c.QuestionsOpen)
+            .ThenBy(c => c.Category.Name),
 
-        private List<Coverage> coverage = [];
-        private bool isLoading = true;
+        _ => coverage
+            .OrderBy(c => c.IsCoveredQuestions)
+            .ThenByDescending(c => c.QuestionsOpen)
+            .ThenBy(c => c.Category.Name)
+    };
 
-        #endregion Private Fields
+    #endregion Private Properties
 
-        #region Public Properties
+    #region Protected Methods
 
-        [Parameter] public CoverageMode Mode { get; set; } = CoverageMode.QuestionsToSlots;
+    protected override async Task OnInitializedAsync()
+    {
+        coverage = await QuizService.GetCoverageAsync();
 
-        [Parameter] public bool NavigateToQuestions { get; set; } = false;
-
-        [Parameter] public EventCallback<Guid> OnCategorySelected { get; set; }
-
-        #endregion Public Properties
-
-        #region Private Properties
-
-        private IEnumerable<Coverage> DisplayItems => Mode switch
-        {
-            CoverageMode.IdeasToQuestions => coverage
-                .OrderBy(c => c.IsCoveredQuestions)
-                .ThenByDescending(c => c.QuestionsOpen)
-                .ThenBy(c => c.Category.Name),
-
-            _ => coverage
-                .OrderBy(c => c.IsCoveredQuestions)
-                .ThenByDescending(c => c.QuestionsOpen)
-                .ThenBy(c => c.Category.Name)
-        };
-
-        #endregion Private Properties
-
-        #region Protected Methods
-
-        protected override async Task OnInitializedAsync()
-        {
-            coverage = await QuizService.GetCoverageAsync();
-
-            isLoading = false;
-        }
-
-        #endregion Protected Methods
+        isLoading = false;
     }
+
+    #endregion Protected Methods
 }

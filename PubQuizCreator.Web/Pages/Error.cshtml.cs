@@ -9,21 +9,6 @@ namespace PubQuizCreator.Web.Pages;
 public class ErrorModel
     : PageModel
 {
-    #region Private Fields
-
-    private readonly ILogger<ErrorModel> _logger;
-
-    #endregion Private Fields
-
-    #region Public Constructors
-
-    public ErrorModel(ILogger<ErrorModel> logger)
-    {
-        _logger = logger;
-    }
-
-    #endregion Public Constructors
-
     #region Public Properties
 
     public string? RequestId { get; set; }

@@ -1,18 +1,17 @@
 using Microsoft.AspNetCore.Components;
 using PubQuizCreator.Core.Types;
 
-namespace PubQuizCreator.Web.Shared.Medias
+namespace PubQuizCreator.Web.Shared.Medias;
+
+public partial class MediaIcon
 {
-    public partial class MediaIcon
-    {
-        #region Public Properties
+    #region Public Properties
 
-        [Parameter] public string CssClass { get; set; } = "ms-1";
+    [Parameter] public string CssClass { get; set; } = "ms-1";
 
-        [Parameter] public MediaType? MediaType { get; set; }
+    [Parameter] public MediaType? MediaType { get; set; }
 
-        [Parameter] public string Prefix { get; set; } = " | ";
+    [Parameter] public string Prefix { get; set; } = " | ";
 
-        #endregion Public Properties
-    }
+    #endregion Public Properties
 }

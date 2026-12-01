@@ -1,29 +1,28 @@
 using Microsoft.JSInterop;
 
-namespace PubQuizCreator.Web.Shared.Main
+namespace PubQuizCreator.Web.Shared.Main;
+
+public partial class NavMenu
 {
-    public partial class NavMenu
-    {
-        #region Private Fields
+    #region Private Fields
 
-        private bool collapseNavMenu = true;
+    private bool collapseNavMenu = true;
 
-        #endregion Private Fields
+    #endregion Private Fields
 
-        #region Private Properties
+    #region Private Properties
 
-        private string AppVersion { get; } = BuildInfo.Timestamp;
+    private string AppVersion { get; } = BuildInfo.Timestamp;
 
-        private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
+    private string? NavMenuCssClass => collapseNavMenu ? "collapse" : null;
 
-        #endregion Private Properties
+    #endregion Private Properties
 
-        #region Private Methods
+    #region Private Methods
 
-        private async Task OnHomeClickAsync() => await JS.InvokeVoidAsync("markInternalNavigation");
+    private async Task OnHomeClickAsync() => await JS.InvokeVoidAsync("markInternalNavigation");
 
-        private void ToggleNavMenu() => collapseNavMenu = !collapseNavMenu;
+    private void ToggleNavMenu() => collapseNavMenu = !collapseNavMenu;
 
-        #endregion Private Methods
-    }
+    #endregion Private Methods
 }

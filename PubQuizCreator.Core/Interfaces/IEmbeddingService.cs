@@ -1,11 +1,10 @@
-﻿namespace PubQuizCreator.Core.Interfaces
+﻿namespace PubQuizCreator.Core.Interfaces;
+
+public interface IEmbeddingService
 {
-    public interface IEmbeddingService
-    {
-        #region Public Methods
+    #region Public Methods
 
-        Task<float[]> GetEmbeddingAsync(string text, CancellationToken ct = default);
+    Task<float[]> GetEmbeddingAsync(string text, CancellationToken ct = default);
 
-        #endregion Public Methods
-    }
+    #endregion Public Methods
 }

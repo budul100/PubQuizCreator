@@ -1,29 +1,28 @@
 ﻿using PubQuizCreator.Core.Types;
 
-namespace PubQuizCreator.Core.Models
+namespace PubQuizCreator.Core.Models;
+
+public class Idea
 {
-    public class Idea
-    {
-        #region Public Properties
+    #region Public Properties
 
-        public Category? Category { get; set; }
+    public Category? Category { get; set; }
 
-        public Guid? CategoryId { get; set; }
+    public Guid? CategoryId { get; set; }
 
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Guid.NewGuid();
 
-        public bool IsProcessed { get; set; } = false;
+    public bool IsProcessed { get; set; } = false;
 
-        public bool IsTimeSensitive { get; set; } = false;
+    public bool IsTimeSensitive { get; set; } = false;
 
-        public string? MediaFile { get; set; }
+    public string? MediaFile { get; set; }
 
-        public MediaType MediaType { get; set; } = MediaType.None;
+    public MediaType MediaType { get; set; } = MediaType.None;
 
-        public string Text { get; set; } = "";
+    public string Text { get; set; } = "";
 
-        #endregion Public Properties
-    }
+    #endregion Public Properties
 }

@@ -1,36 +1,35 @@
 ﻿using Pgvector;
 using PubQuizCreator.Core.Types;
 
-namespace PubQuizCreator.Core.Models
+namespace PubQuizCreator.Core.Models;
+
+public class Question
 {
-    public class Question
-    {
-        #region Public Properties
+    #region Public Properties
 
-        public bool AllowReuse { get; set; } = false;
+    public bool AllowReuse { get; set; } = false;
 
-        public string Answer { get; set; } = "";
+    public string Answer { get; set; } = "";
 
-        public Category? Category { get; set; }
+    public Category? Category { get; set; }
 
-        public Guid? CategoryId { get; set; }
+    public Guid? CategoryId { get; set; }
 
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        public string Description { get; set; } = "";
+    public string Description { get; set; } = "";
 
-        public Vector? Embedding { get; set; }
+    public Vector? Embedding { get; set; }
 
-        public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Guid.NewGuid();
 
-        public bool IsUnusable { get; set; } = false;
+    public bool IsUnusable { get; set; } = false;
 
-        public string? MediaFile { get; set; }
+    public string? MediaFile { get; set; }
 
-        public MediaType MediaType { get; set; } = MediaType.None;
+    public MediaType MediaType { get; set; } = MediaType.None;
 
-        public string Text { get; set; } = "";
+    public string Text { get; set; } = "";
 
-        #endregion Public Properties
-    }
+    #endregion Public Properties
 }

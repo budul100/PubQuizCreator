@@ -1,13 +1,12 @@
-﻿namespace PubQuizCreator.Core.Types
+﻿namespace PubQuizCreator.Core.Types;
+
+public enum CategoryFilter
 {
-    public enum CategoryFilter
-    {
-        All,
+    All,
 
-        AllIncludingHidden,
+    AllIncludingHidden,
 
-        Unusable,
+    Unusable,
 
-        Specific
-    }
+    Specific
 }

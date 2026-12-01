@@ -1,13 +1,12 @@
-﻿namespace PubQuizCreator.Core.Types
+﻿namespace PubQuizCreator.Core.Types;
+
+public enum MediaType
 {
-    public enum MediaType
-    {
-        None = 0,
+    None = 0,
 
-        Image = 1,
+    Image = 1,
 
-        Audio = 2,
+    Audio = 2,
 
-        Video = 3,
-    }
+    Video = 3,
 }

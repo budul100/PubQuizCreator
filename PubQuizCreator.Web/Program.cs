@@ -19,7 +19,7 @@ using PubQuizCreator.Web.Helpers;
 using PubQuizCreator.Web.Pages;
 using QuestPDF.Infrastructure;
 
-internal class Program
+internal sealed class Program
 {
     #region Private Fields
 

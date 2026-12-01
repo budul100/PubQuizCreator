@@ -1,15 +1,14 @@
-﻿namespace PubQuizCreator.Core.Models
+﻿namespace PubQuizCreator.Core.Models;
+
+public class Template
 {
-    public class Template
-    {
-        #region Public Properties
+    #region Public Properties
 
-        public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; } = Guid.NewGuid();
 
-        public string Name { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 
-        public List<TemplateSlot> Slots { get; set; } = [];
+    public List<TemplateSlot> Slots { get; set; } = [];
 
-        #endregion Public Properties
-    }
+    #endregion Public Properties
 }

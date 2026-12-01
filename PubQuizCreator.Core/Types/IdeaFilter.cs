@@ -1,9 +1,8 @@
-﻿namespace PubQuizCreator.Core.Types
+﻿namespace PubQuizCreator.Core.Types;
+
+public enum IdeaFilter
 {
-    public enum IdeaFilter
-    {
-        All,
-        Uncategorized,
-        Specific
-    }
+    All,
+    Uncategorized,
+    Specific
 }

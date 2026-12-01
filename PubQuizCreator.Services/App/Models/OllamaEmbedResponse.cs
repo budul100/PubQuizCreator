@@ -1,14 +1,13 @@
 using System.Text.Json.Serialization;
 
-namespace PubQuizCreator.Services.App.Models
+namespace PubQuizCreator.Services.App.Models;
+
+internal sealed class OllamaEmbedResponse
 {
-    internal sealed class OllamaEmbedResponse
-    {
-        #region Public Properties
+    #region Public Properties
 
-        [JsonPropertyName("embeddings")]
-        public float[][] Embeddings { get; set; } = [];
+    [JsonPropertyName("embeddings")]
+    public float[][] Embeddings { get; set; } = [];
 
-        #endregion Public Properties
-    }
+    #endregion Public Properties
 }

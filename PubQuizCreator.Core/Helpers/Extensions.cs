@@ -1,13 +1,12 @@
-﻿namespace PubQuizCreator.Core.Helpers
+﻿namespace PubQuizCreator.Core.Helpers;
+
+public static class Extensions
 {
-    public static class Extensions
-    {
-        #region Public Methods
+    #region Public Methods
 
-        public static Guid? NullIfEmpty(this Guid? id) => id?.NullIfEmpty();
+    public static Guid? NullIfEmpty(this Guid? id) => id?.NullIfEmpty();
 
-        public static Guid? NullIfEmpty(this Guid id) => id == Guid.Empty ? null : id;
+    public static Guid? NullIfEmpty(this Guid id) => id == Guid.Empty ? null : id;
 
-        #endregion Public Methods
-    }
+    #endregion Public Methods
 }

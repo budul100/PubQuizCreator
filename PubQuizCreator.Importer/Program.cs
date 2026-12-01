@@ -11,7 +11,7 @@ using PubQuizCreator.Data;
 using PubQuizCreator.Services.App;
 using PubQuizCreator.Services.Data;
 
-internal partial class Program
+internal sealed partial class Program
 {
     #region Private Fields
 
