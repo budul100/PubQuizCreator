@@ -1,0 +1,19 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Project/">
+    <File Path=".github/workflows/deploy.yml" />
+    <File Path="docker-compose.dev.yml" />
+    <File Path="docker-compose.yml" />
+    <File Path="README.md" />
+    <File Path="Start-Dev.bat" />
+  </Folder>
+  <Project Path="PubQuizCreator.Core/PubQuizCreator.Core.csproj" />
+  <Project Path="PubQuizCreator.Data/PubQuizCreator.Data.csproj" />
+  <Project Path="PubQuizCreator.Importer/PubQuizCreator.Importer.csproj" />
+  <Project Path="PubQuizCreator.Services/PubQuizCreator.Services.csproj" />
+  <Project Path="PubQuizCreator.Web/PubQuizCreator.Web.csproj" />
+</Solution>
