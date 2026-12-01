@@ -97,7 +97,7 @@ else
                     <span>Next Quiz</span>
                 </div>
 
-                <div class="card-body" style="cursor: pointer;" @onclick='() => Nav.NavigateTo($"/quizzes/{nextQuiz.Id}")'>
+                <div class="card-body" style="cursor: pointer;" @onclick='() => Nav.NavigateTo($"/quizzes/{nextQuiz?.Id}")'>
                     @if (nextQuiz == null)
                     {
                         <p class="text-muted mb-0">No upcoming quizzes.</p>

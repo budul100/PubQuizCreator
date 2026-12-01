@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using PubQuizCreator.Core;
 using PubQuizCreator.Core.Types;
 using PubQuizCreator.Services.App.Models;
@@ -7,7 +8,7 @@ using PubQuizCreator.Services.App.Models;
 namespace PubQuizCreator.Services.App;
 
 public class StateService(IHttpClientFactory httpClientFactory, IConfiguration configuration,
-    ToastService toastService)
+    ToastService toastService, ILogger<StateService> logger)
 {
     #region Private Fields
 
@@ -65,13 +66,18 @@ public class StateService(IHttpClientFactory httpClientFactory, IConfiguration c
         var wasChecked = checkedOnce;
         var wasOnline = OllamaOnline;
         var modelMissing = false;
+        var reason = "";
 
         try
         {
             using var response = await httpClient.GetAsync("/api/tags", ct);
             OllamaOnline = response.IsSuccessStatusCode;
 
-            if (OllamaOnline && !string.IsNullOrEmpty(embeddingModel))
+            if (!OllamaOnline)
+            {
+                reason = $"HTTP status {(int)response.StatusCode}";
+            }
+            else if (!string.IsNullOrEmpty(embeddingModel))
             {
                 var json = await response.Content.ReadFromJsonAsync<TagsResponse>(cancellationToken: ct);
                 var modelFound = json?.Models?.Any(m =>
@@ -81,6 +87,7 @@ public class StateService(IHttpClientFactory httpClientFactory, IConfiguration c
                 {
                     OllamaOnline = false;
                     modelMissing = true;
+                    reason = $"model \"{embeddingModel}\" not found";
                 }
             }
         }
@@ -88,9 +95,10 @@ public class StateService(IHttpClientFactory httpClientFactory, IConfiguration c
         {
             return;
         }
-        catch
+        catch (Exception ex)
         {
             OllamaOnline = false;
+            reason = $"{ex.GetType().Name}: {ex.Message}";
         }
 
         checkedOnce = true;
@@ -109,6 +117,15 @@ public class StateService(IHttpClientFactory httpClientFactory, IConfiguration c
         if (!wasChecked
             || wasOnline != OllamaOnline)
         {
+            if (OllamaOnline)
+            {
+                logger.LogInformation("Ollama is online.");
+            }
+            else
+            {
+                logger.LogWarning("Ollama is offline: {Reason}", reason);
+            }
+
             OnChange?.Invoke();
         }
     }

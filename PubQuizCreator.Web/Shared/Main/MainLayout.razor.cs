@@ -7,8 +7,7 @@ public partial class MainLayout
 {
     #region Private Fields
 
-    private readonly CancellationTokenSource cts = new();
-
+    private CancellationTokenSource cts = new();
     private int missingQuestions;
     private PeriodicTimer? timer;
 
@@ -35,7 +34,6 @@ public partial class MainLayout
     {
         if (!firstRender) return;
 
-        // Ollama is checked after the first render, so a slow or unreachable server never blocks the page
         timer = new PeriodicTimer(TimeSpan.FromSeconds(Constants.OllamaStatusPollIntervalSeconds));
         _ = PollOllamaAsync();
     }
@@ -43,6 +41,9 @@ public partial class MainLayout
     protected override async Task OnInitializedAsync()
     {
         StateService.OnChange += OnStateChanged;
+
+        // The first check runs before the first render, so every component starts with the real status
+        await StateService.CheckOllamaAsync(cts.Token);
         await RefreshDeficitAsync();
     }
 
@@ -56,8 +57,6 @@ public partial class MainLayout
     {
         try
         {
-            await InvokeAsync(() => StateService.CheckOllamaAsync(cts.Token));
-
             while (timer != null && await timer.WaitForNextTickAsync(cts.Token))
             {
                 await InvokeAsync(() => StateService.CheckOllamaAsync(cts.Token));

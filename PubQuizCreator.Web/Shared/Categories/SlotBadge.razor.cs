@@ -6,7 +6,7 @@ public partial class SlotBadge
 {
     #region Public Properties
 
-    [Parameter] public string CssClass { get; set; } = null;
+    [Parameter] public string? CssClass { get; set; } = null;
 
     [Parameter] public int Open { get; set; }
 
