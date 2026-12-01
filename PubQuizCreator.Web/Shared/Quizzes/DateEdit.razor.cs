@@ -17,7 +17,7 @@ namespace PubQuizCreator.Web.Shared.Quizzes
         [Parameter] public string? InputStyle { get; set; }
 
         [Parameter] public bool IsReadOnly { get; set; } = false;
-        
+
         [Parameter] public string? LabelStyle { get; set; }
 
         [Parameter, EditorRequired] public EventCallback<DateOnly> OnConfirm { get; set; }

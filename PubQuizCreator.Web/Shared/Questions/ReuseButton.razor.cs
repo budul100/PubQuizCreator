@@ -11,7 +11,7 @@ namespace PubQuizCreator.Web.Shared.Questions
         [Parameter] public bool IsUnusable { get; set; }
 
         [Parameter] public bool IsUsed { get; set; }
-        
+
         [Parameter] public EventCallback<bool> OnToggle { get; set; }
 
         #endregion Public Properties

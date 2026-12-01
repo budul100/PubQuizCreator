@@ -2,11 +2,10 @@
 {
     public static class Constants
     {
-        // Similarities based on L2 distance with mxbai-embed-large (1024 dimensions).
-        // Range is roughly 0.0 (identical) to ~1.1 (unrelated).
-
         #region Public Fields
 
+        // Similarities based on L2 distance with mxbai-embed-large (1024 dimensions).
+        // Range is roughly 0.0 (identical) to ~1.1 (unrelated).
         public const string AutoOpenGetter = "getAutoOpenCapture";
         public const string AutoOpenSetter = "setAutoOpenCapture";
 

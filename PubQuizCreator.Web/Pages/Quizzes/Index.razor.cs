@@ -1,5 +1,4 @@
 // DATEI: Pages\Quizzes\Index.razor.cs
-
 using PubQuizCreator.Core.Models;
 using PubQuizCreator.Web.Helpers;
 

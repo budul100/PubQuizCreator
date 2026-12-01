@@ -9,9 +9,9 @@ namespace PubQuizCreator.Web.Shared.Medias
 
         [Parameter] public string CssClass { get; set; } = "ms-1";
 
-        [Parameter] public string Prefix { get; set; } = " | ";
-
         [Parameter] public MediaType? MediaType { get; set; }
+
+        [Parameter] public string Prefix { get; set; } = " | ";
 
         #endregion Public Properties
     }

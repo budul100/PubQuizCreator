@@ -10,12 +10,12 @@ namespace PubQuizCreator.Web.Pages
 
         private List<Tally>? ideas;
         private int ideasUnassigned;
+        private bool isLoaded;
         private int nextOpen;
         private Quiz? nextQuiz;
         private List<Tally>? nextTallies;
         private int nextTotal;
         private List<Tally>? questions;
-        private bool isLoaded;
 
         #endregion Private Fields
 
@@ -44,7 +44,6 @@ namespace PubQuizCreator.Web.Pages
 
             questions = await QuestionService.GetTalliesOpenAsync();
             //questionsTotal = await QuestionService.GetTalliesTotalAsync();
-
             nextQuiz = await QuizService.GetNextAsync();
 
             if (nextQuiz != default)

@@ -7,19 +7,7 @@ namespace PubQuizCreator.Data.Migrations
     /// <inheritdoc />
     public partial class RoundTitleAndRemoveWasUsed : Migration
     {
-        /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.DropColumn(
-                name: "WasUsed",
-                table: "Questions");
-
-            migrationBuilder.AddColumn<string>(
-                name: "Title",
-                table: "Rounds",
-                type: "text",
-                nullable: true);
-        }
+        #region Protected Methods
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
@@ -35,5 +23,21 @@ namespace PubQuizCreator.Data.Migrations
                 nullable: false,
                 defaultValue: false);
         }
+
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropColumn(
+                name: "WasUsed",
+                table: "Questions");
+
+            migrationBuilder.AddColumn<string>(
+                name: "Title",
+                table: "Rounds",
+                type: "text",
+                nullable: true);
+        }
+
+        #endregion Protected Methods
     }
 }

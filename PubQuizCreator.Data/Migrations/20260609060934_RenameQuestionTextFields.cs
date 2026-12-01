@@ -7,19 +7,7 @@ namespace PubQuizCreator.Data.Migrations
     /// <inheritdoc />
     public partial class RenameQuestionTextFields : Migration
     {
-        /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.RenameColumn(
-                name: "TextShort",
-                table: "Questions",
-                newName: "Text");
-
-            migrationBuilder.RenameColumn(
-                name: "TextLong",
-                table: "Questions",
-                newName: "Description");
-        }
+        #region Protected Methods
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
@@ -34,5 +22,21 @@ namespace PubQuizCreator.Data.Migrations
                 table: "Questions",
                 newName: "TextLong");
         }
+
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.RenameColumn(
+                name: "TextShort",
+                table: "Questions",
+                newName: "Text");
+
+            migrationBuilder.RenameColumn(
+                name: "TextLong",
+                table: "Questions",
+                newName: "Description");
+        }
+
+        #endregion Protected Methods
     }
 }

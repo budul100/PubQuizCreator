@@ -7,6 +7,20 @@ namespace PubQuizCreator.Data.Migrations
     /// <inheritdoc />
     public partial class IdeaMedia : Migration
     {
+        #region Protected Methods
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropColumn(
+                name: "MediaFile",
+                table: "Ideas");
+
+            migrationBuilder.DropColumn(
+                name: "MediaType",
+                table: "Ideas");
+        }
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
@@ -24,16 +38,6 @@ namespace PubQuizCreator.Data.Migrations
                 defaultValue: 0);
         }
 
-        /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.DropColumn(
-                name: "MediaFile",
-                table: "Ideas");
-
-            migrationBuilder.DropColumn(
-                name: "MediaType",
-                table: "Ideas");
-        }
+        #endregion Protected Methods
     }
 }

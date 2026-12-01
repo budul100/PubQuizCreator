@@ -9,6 +9,36 @@ namespace PubQuizCreator.Data.Migrations
     /// <inheritdoc />
     public partial class InitialCreate : Migration
     {
+        #region Protected Methods
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropTable(
+                name: "Ideas");
+
+            migrationBuilder.DropTable(
+                name: "RoundSlots");
+
+            migrationBuilder.DropTable(
+                name: "TemplateSlots");
+
+            migrationBuilder.DropTable(
+                name: "Questions");
+
+            migrationBuilder.DropTable(
+                name: "Rounds");
+
+            migrationBuilder.DropTable(
+                name: "Templates");
+
+            migrationBuilder.DropTable(
+                name: "Categories");
+
+            migrationBuilder.DropTable(
+                name: "Quizzes");
+        }
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
@@ -223,32 +253,6 @@ namespace PubQuizCreator.Data.Migrations
                 column: "TemplateId");
         }
 
-        /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.DropTable(
-                name: "Ideas");
-
-            migrationBuilder.DropTable(
-                name: "RoundSlots");
-
-            migrationBuilder.DropTable(
-                name: "TemplateSlots");
-
-            migrationBuilder.DropTable(
-                name: "Questions");
-
-            migrationBuilder.DropTable(
-                name: "Rounds");
-
-            migrationBuilder.DropTable(
-                name: "Templates");
-
-            migrationBuilder.DropTable(
-                name: "Categories");
-
-            migrationBuilder.DropTable(
-                name: "Quizzes");
-        }
+        #endregion Protected Methods
     }
 }

@@ -7,9 +7,9 @@ namespace PubQuizCreator.Web.Shared.Categories
     {
         #region Public Properties
 
-        [Parameter] public IEnumerable<Tally> Tallies { get; set; } = [];
-
         [Parameter] public string CssClass { get; set; } = "";
+
+        [Parameter] public IEnumerable<Tally> Tallies { get; set; } = [];
 
         #endregion Public Properties
     }

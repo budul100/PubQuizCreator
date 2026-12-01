@@ -1,15 +1,15 @@
 ﻿using System.Text.RegularExpressions;
+using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using ClosedXML.Excel;
 using PubQuizCreator.Core;
 using PubQuizCreator.Core.Interfaces;
 using PubQuizCreator.Core.Models;
 using PubQuizCreator.Core.Types;
 using PubQuizCreator.Data;
-using PubQuizCreator.Services.Data;
 using PubQuizCreator.Services.App;
+using PubQuizCreator.Services.Data;
 
 internal partial class Program
 {
