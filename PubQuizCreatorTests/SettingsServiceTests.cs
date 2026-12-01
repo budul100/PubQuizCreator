@@ -1,0 +1,134 @@
+using Microsoft.Extensions.Configuration;
+using PubQuizCreator.Services.Content;
+using Xunit;
+
+namespace PubQuizCreatorTests;
+
+public class SettingsServiceTests
+{
+    #region Public Methods
+
+    [Fact]
+    public void GetFormatTitle_Configured_ReturnsConfiguredFormat()
+    {
+        var service = new SettingsService(CreateConfiguration(("Export:TitleFormat", "Q{position}")));
+
+        var result = service.GetFormatTitle();
+
+        Assert.Equal("Q{position}", result);
+    }
+
+    [Fact]
+    public void GetFormatTitle_NotConfigured_ReturnsDefaultFormat()
+    {
+        var service = new SettingsService(CreateConfiguration());
+
+        var result = service.GetFormatTitle();
+
+        Assert.Equal("Question {position}", result);
+    }
+
+    [Fact]
+    public void GetPathOverride_AbsolutePath_ReturnsUnchanged()
+    {
+        var absolute = Path.Combine(Path.GetTempPath(), "custom.json");
+        var configuration = CreateConfiguration(("App:SettingsOverridePath", absolute));
+
+        var result = SettingsService.GetPathOverride(configuration);
+
+        Assert.Equal(absolute, result);
+    }
+
+    [Fact]
+    public void GetPathOverride_NotConfigured_ReturnsFileInBaseDirectory()
+    {
+        var configuration = CreateConfiguration();
+
+        var result = SettingsService.GetPathOverride(configuration);
+
+        Assert.Equal(Path.Combine(AppContext.BaseDirectory, "settings.override.json"), result);
+    }
+
+    [Fact]
+    public void GetPathOverride_RelativePath_CombinesWithBaseDirectory()
+    {
+        var configuration = CreateConfiguration(("App:SettingsOverridePath", "config/custom.json"));
+
+        var result = SettingsService.GetPathOverride(configuration);
+
+        Assert.Equal(Path.Combine(AppContext.BaseDirectory, "config/custom.json"), result);
+    }
+
+    [Fact]
+    public void GetPptxTemplateNames_BlankEntries_AreFiltered()
+    {
+        var service = new SettingsService(CreateConfiguration(
+            ("Export:PptxTemplates:0", "a.pptx"),
+            ("Export:PptxTemplates:1", "   "),
+            ("Export:PptxTemplates:2", "b.potx")));
+
+        var result = service.GetPptxTemplateNames().ToArray();
+
+        string[] expected = ["a.pptx", "b.potx"];
+        Assert.Equal(expected, result);
+    }
+
+    [Fact]
+    public void GetPptxTemplateNames_NotConfigured_ReturnsEmpty()
+    {
+        var service = new SettingsService(CreateConfiguration());
+
+        var result = service.GetPptxTemplateNames().ToArray();
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public void GetPptxTemplatePath_EmptyName_ReturnsNull()
+    {
+        var service = new SettingsService(CreateConfiguration());
+
+        var result = service.GetPptxTemplatePath("");
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void Read_FontSizeConfigured_ReturnsConfiguredValue()
+    {
+        var service = new SettingsService(CreateConfiguration(("Print:FontSizeDefault", "9.5")));
+
+        var result = service.Read();
+
+        Assert.Equal(9.5f, result.PrintFontSizeDefault);
+    }
+
+    [Fact]
+    public void Read_NotConfigured_ReturnsDefaults()
+    {
+        var service = new SettingsService(CreateConfiguration());
+
+        var result = service.Read();
+
+        Assert.Equal(8f, result.PrintFontSizeDefault);
+        Assert.Equal(11f, result.PrintFontSizeHeader);
+        Assert.Equal(100, result.TextShortWarnLength);
+        Assert.Equal("Question {position}", result.TitleFormat);
+        Assert.Empty(result.PptxTemplates);
+    }
+
+    #endregion Public Methods
+
+    #region Private Methods
+
+    private static IConfiguration CreateConfiguration(params (string Key, string Value)[] entries)
+    {
+        var values = entries
+            .Select(e => new KeyValuePair<string, string?>(e.Key, e.Value))
+            .ToArray();
+
+        return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+    }
+
+    #endregion Private Methods
+}

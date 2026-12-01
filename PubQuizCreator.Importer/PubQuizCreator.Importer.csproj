@@ -1,38 +1,35 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-	
-	<PropertyGroup>
-		<OutputType>Exe</OutputType>
-		<TargetFramework>net9.0</TargetFramework>
-		<ImplicitUsings>enable</ImplicitUsings>
-		<Nullable>enable</Nullable>
-		<UserSecretsId>d8f65141-3743-4389-b1b5-23460a2634e2</UserSecretsId>
-	</PropertyGroup>
+<Project Sdk="Microsoft.NET.Sdk">
 
-	<ItemGroup>
-		<PackageReference Include="ClosedXML" Version="0.105.1" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.19">
-		  <PrivateAssets>all</PrivateAssets>
-		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-		</PackageReference>
-		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="9.*" />
-		<PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" Version="9.0.19" />
-		<PackageReference Include="Microsoft.Extensions.Http" Version="9.*" />
-	</ItemGroup>
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>d8f65141-3743-4389-b1b5-23460a2634e2</UserSecretsId>
+  </PropertyGroup>
 
-	<ItemGroup>
-		<ProjectReference Include="..\PubQuizCreator.Core\PubQuizCreator.Core.csproj" />
-		<ProjectReference Include="..\PubQuizCreator.Data\PubQuizCreator.Data.csproj" />
-		<ProjectReference Include="..\PubQuizCreator.Services\PubQuizCreator.Services.csproj" />
-	</ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
 
-	<ItemGroup>
-		<None Update="appsettings.json">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</None>
-	</ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PubQuizCreator.Core\PubQuizCreator.Core.csproj" />
+    <ProjectReference Include="..\PubQuizCreator.Data\PubQuizCreator.Data.csproj" />
+    <ProjectReference Include="..\PubQuizCreator.Services\PubQuizCreator.Services.csproj" />
+  </ItemGroup>
 
-	<Target Name="StartDependencies" BeforeTargets="RunCommand;_Run">
-		<Exec Command="$(SolutionDir)start-dev.bat --no-pause" WorkingDirectory="$(SolutionDir)" ContinueOnError="true" />
-	</Target>
+  <ItemGroup>
+    <None Update="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <Target Name="StartDependencies" BeforeTargets="RunCommand;_Run">
+    <Exec Command="$(SolutionDir)start-dev.bat --no-pause" WorkingDirectory="$(SolutionDir)" ContinueOnError="true" />
+  </Target>
 
 </Project>

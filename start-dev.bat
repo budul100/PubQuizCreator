@@ -9,6 +9,7 @@ setlocal
 set COMPOSE_FILE=docker-compose.dev.yml
 set OLLAMA_URL=http://localhost:11435
 set OLLAMA_MODEL=mxbai-embed-large
+set OLLAMA_VOLUME=ollama_models
 set MAX_WAIT=30
 
 REM Sanity check
@@ -23,6 +24,13 @@ if errorlevel 1 (
     echo Docker is not running. Please start Docker Desktop first.
     if not "%1"=="--no-pause" pause
     exit /b 1
+)
+
+REM The model volume is declared external in the compose file, so it must exist before "up"
+docker volume inspect %OLLAMA_VOLUME% >nul 2>&1
+if errorlevel 1 (
+    echo [INFO] Creating Docker volume '%OLLAMA_VOLUME%'...
+    docker volume create %OLLAMA_VOLUME% >nul
 )
 
 REM Start containers
@@ -79,12 +87,9 @@ if errorlevel 1 (
 :summary
 echo.
 echo [OK] All services running:
-echo       PostgreSQL  --^>  localhost:5434  ^(DB: pubquiz, User: pubquiz^)
+echo       PostgreSQL  --^>  localhost:5433  ^(DB: pubquiz, User: pubquiz^)
 echo       Ollama      --^>  localhost:11435
 
 if not "%1"=="--no-pause" pause
 
 endlocal
-BATCHEOF
-
-echo "Done"

@@ -4,16 +4,31 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
+  <Folder Name="/Additionals/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+  </Folder>
   <Folder Name="/Project/">
+    <File Path=".dockerignore" />
     <File Path=".github/workflows/deploy.yml" />
     <File Path="docker-compose.dev.yml" />
     <File Path="docker-compose.yml" />
-    <File Path="README.md" />
-    <File Path="Start-Dev.bat" />
+    <File Path="Dockerfile" />
+    <File Path="OLLAMA.md" />
+    <File Path="start-dev.bat" />
+  </Folder>
+  <Folder Name="/Project/Helpers/">
+    <File Path="_Helpers/Database-Backup.bat" />
+    <File Path="_Helpers/Database-Backup.sh" />
+    <File Path="_Helpers/Database-Rebuild.bat" />
+    <File Path="_Helpers/Database-Restore.ps1" />
   </Folder>
   <Project Path="PubQuizCreator.Core/PubQuizCreator.Core.csproj" />
   <Project Path="PubQuizCreator.Data/PubQuizCreator.Data.csproj" />
   <Project Path="PubQuizCreator.Importer/PubQuizCreator.Importer.csproj" />
   <Project Path="PubQuizCreator.Services/PubQuizCreator.Services.csproj" />
   <Project Path="PubQuizCreator.Web/PubQuizCreator.Web.csproj" />
+  <Project Path="PubQuizCreatorTests/PubQuizCreatorTests.csproj" />
 </Solution>

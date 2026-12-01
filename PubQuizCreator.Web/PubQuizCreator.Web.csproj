@@ -1,44 +1,40 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
-	<PropertyGroup>
-		<TargetFramework>net9.0</TargetFramework>
-		<Nullable>enable</Nullable>
-		<ImplicitUsings>enable</ImplicitUsings>
-		<UserSecretsId>5b714ce7-7a89-4453-bb9a-95b70e507f99</UserSecretsId>
-	</PropertyGroup>
+  <PropertyGroup>
+    <UserSecretsId>5b714ce7-7a89-4453-bb9a-95b70e507f99</UserSecretsId>
+  </PropertyGroup>
 
-	<PropertyGroup>
-		<BuildTimestamp>$([System.DateTime]::UtcNow.ToString("yyyy-MM-dd HH:mm"))</BuildTimestamp>
-	</PropertyGroup>
+  <PropertyGroup>
+    <BuildTimestamp>$([System.DateTime]::UtcNow.ToString("yyyy-MM-dd HH:mm"))</BuildTimestamp>
+  </PropertyGroup>
 
-	<ItemGroup>
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.19">
-			<PrivateAssets>all</PrivateAssets>
-			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-		</PackageReference>
-		<PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="9.0.19" />
-		<PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" Version="9.0.19" />
-	</ItemGroup>
+  <!-- Configuration.Json and UserSecrets are part of the ASP.NET Core framework (NU1510 on net10), the rest arrives via the project references -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
 
-	<ItemGroup>
-		<ProjectReference Include="..\PubQuizCreator.Core\PubQuizCreator.Core.csproj" />
-		<ProjectReference Include="..\PubQuizCreator.Data\PubQuizCreator.Data.csproj" />
-		<ProjectReference Include="..\PubQuizCreator.Services\PubQuizCreator.Services.csproj" />
-	</ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PubQuizCreator.Core\PubQuizCreator.Core.csproj" />
+    <ProjectReference Include="..\PubQuizCreator.Data\PubQuizCreator.Data.csproj" />
+    <ProjectReference Include="..\PubQuizCreator.Services\PubQuizCreator.Services.csproj" />
+  </ItemGroup>
 
-	<ItemGroup>
-		<Compile Include="BuildInfo.g.cs" Condition="false" />
-	</ItemGroup>
+  <ItemGroup>
+    <Compile Include="BuildInfo.g.cs" Condition="false" />
+  </ItemGroup>
 
-	<Target Name="StartDependencies" BeforeTargets="RunCommand;_Run">
-		<Exec Command="$(SolutionDir)start-dev.bat --no-pause" WorkingDirectory="$(SolutionDir)" ContinueOnError="true" />
-	</Target>
+  <Target Name="StartDependencies" BeforeTargets="RunCommand;_Run">
+    <Exec Command="$(SolutionDir)start-dev.bat --no-pause" WorkingDirectory="$(SolutionDir)" ContinueOnError="true" />
+  </Target>
 
-	<Target Name="GenerateBuildInfo" BeforeTargets="CoreCompile">
-		<WriteLinesToFile File="$(IntermediateOutputPath)BuildInfo.g.cs" Lines="namespace PubQuizCreator.Web%3B; public static class BuildInfo { public const string Timestamp = &quot;$(BuildTimestamp)&quot;%3B; }" Overwrite="true" />
-		<ItemGroup>
-			<Compile Include="$(IntermediateOutputPath)BuildInfo.g.cs" />
-		</ItemGroup>
-	</Target>
+  <Target Name="GenerateBuildInfo" BeforeTargets="CoreCompile">
+    <WriteLinesToFile File="$(IntermediateOutputPath)BuildInfo.g.cs" Lines="namespace PubQuizCreator.Web%3B; public static class BuildInfo { public const string Timestamp = &quot;$(BuildTimestamp)&quot;%3B; }" Overwrite="true" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)BuildInfo.g.cs" />
+    </ItemGroup>
+  </Target>
 
 </Project>

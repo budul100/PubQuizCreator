@@ -1,10 +1,19 @@
+# Build output and IDE files must never overwrite the restore layer
 **/bin/
 **/obj/
 **/.vs/
-**/.vscode/
-docker-compose.dev.yml
-Start-Dev.bat
-start-dev.bat
-*.user
+**/*.user
+
+# Not needed for the image
+.git/
+.github/
+_Helpers/
+PubQuizCreatorTests/
+docker-compose*.yml
+*.md
+
+# Runtime data and secrets stay outside the image
 .env
+media/
+templates/
 settings.override.json
