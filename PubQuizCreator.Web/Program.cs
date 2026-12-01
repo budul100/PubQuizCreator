@@ -369,6 +369,10 @@ internal sealed class Program
         app.UseAuthentication();
         app.UseAuthorization();
 
+        // Since net10 the published framework files (_framework/blazor.server.js) are no longer copied to wwwroot,
+        // they are only served from the static asset manifest
+        app.MapStaticAssets();
+
         app.MapBlazorHub();
 
         app.MapGet(
