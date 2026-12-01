@@ -1,4 +1,4 @@
-﻿<div class="card">
+<div class="card">
     <div class="card-header d-flex align-items-center gap-2 fw-semibold">
         Similar questions
         @if (isSearching)
@@ -7,7 +7,13 @@
         }
     </div>
     <div class="card-body p-2">
-        @if (!similars.Any())
+        @if (hasFailed)
+        {
+            <p class="text-danger small mb-0">
+                The similarity search failed. Details are in the server log.
+            </p>
+        }
+        else if (!similars.Any())
         {
             <p class="text-muted small mb-0">
                 @(hasSearched ? "No similar questions found." : "Start typing to search for duplicates.")

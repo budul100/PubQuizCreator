@@ -11,6 +11,7 @@ public partial class SimilarsCard
     #region Private Fields
 
     private Timer? debounceTimer;
+    private bool hasFailed;
     private bool hasSearched;
     private bool isSearching;
     private string lastAnswer = string.Empty;
@@ -30,6 +31,12 @@ public partial class SimilarsCard
     [Parameter] public string QuestionText { get; set; } = string.Empty;
 
     #endregion Public Properties
+
+    #region Private Properties
+
+    [Inject] private ILogger<SimilarsCard> Logger { get; set; } = null!;
+
+    #endregion Private Properties
 
     #region Public Methods
 
@@ -55,13 +62,14 @@ public partial class SimilarsCard
         lastQuestion = q;
         lastAnswer = a;
 
-        // Minimum length for meaningful vector search (at least 10 characters in the question or answer)
+        // Minimum length for meaningful vector search
         if (q.Length < Constants.SimilaritySearchLengthMin
             && $"{q} {a}".Trim().Length < Constants.SimilaritySearchLengthMin)
         {
             debounceTimer?.Dispose();
             similars = [];
             hasSearched = false;
+            hasFailed = false;
             isSearching = false;
             return;
         }
@@ -80,6 +88,7 @@ public partial class SimilarsCard
 
     private async Task RunSearchAsync(string question, string answer)
     {
+        hasFailed = false;
         isSearching = true;
         await InvokeAsync(StateHasChanged);
 
@@ -95,10 +104,11 @@ public partial class SimilarsCard
 
             hasSearched = true;
         }
-        catch
+        catch (Exception ex)
         {
-            // Ollama cannot be reached or is not available.
-            // This is not a critical error, so we just ignore it.
+            // Not critical for the user, but it must be visible in the log
+            hasFailed = true;
+            Logger.LogWarning(ex, "Similarity search failed for '{Question}'.", question);
         }
         finally
         {
