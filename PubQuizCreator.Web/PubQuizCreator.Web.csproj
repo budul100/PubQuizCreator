@@ -2,6 +2,10 @@
 
   <PropertyGroup>
     <UserSecretsId>5b714ce7-7a89-4453-bb9a-95b70e507f99</UserSecretsId>
+
+    <!-- Since net10 blazor.server.js comes from a NuGet package that the SDK only restores if the project has .razor files.
+         The Docker restore layer copies the csproj files only, so the package would be missing in the image -->
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
   </PropertyGroup>
 
   <PropertyGroup>
