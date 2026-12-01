@@ -1,3 +1,6 @@
+# Release output of Publish.ps1
+_Publish/
+
 _Backups/
 *_Code_*.md
 *_*_Code_*.md
