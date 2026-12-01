@@ -369,7 +369,7 @@ internal sealed class Program
         app.UseAuthentication();
         app.UseAuthorization();
 
-        app.MapBlazorHub().RequireAuthorization();
+        app.MapBlazorHub();
 
         app.MapGet(
             pattern: "/logout",
