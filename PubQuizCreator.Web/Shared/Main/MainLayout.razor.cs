@@ -30,14 +30,19 @@ namespace PubQuizCreator.Web.Shared.Main
 
         #region Protected Methods
 
+        protected override void OnAfterRender(bool firstRender)
+        {
+            if (!firstRender) return;
+
+            // Ollama is checked after the first render, so a slow or unreachable server never blocks the page
+            timer = new PeriodicTimer(TimeSpan.FromSeconds(Constants.OllamaStatusPollIntervalSeconds));
+            _ = PollOllamaAsync();
+        }
+
         protected override async Task OnInitializedAsync()
         {
             StateService.OnChange += OnStateChanged;
-            await StateService.CheckOllamaAsync();
             await RefreshDeficitAsync();
-
-            timer = new PeriodicTimer(TimeSpan.FromSeconds(Constants.OllamaStatusPollIntervalSeconds));
-            _ = PollOllamaAsync();
         }
 
         #endregion Protected Methods
@@ -50,14 +55,16 @@ namespace PubQuizCreator.Web.Shared.Main
         {
             try
             {
+                await InvokeAsync(() => StateService.CheckOllamaAsync(cts.Token));
+
                 while (timer != null && await timer.WaitForNextTickAsync(cts.Token))
                 {
-                    await InvokeAsync(() => StateService.CheckOllamaAsync());
+                    await InvokeAsync(() => StateService.CheckOllamaAsync(cts.Token));
                 }
             }
-            catch (OperationCanceledException)
+            catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
             {
-                // Expected on circuit teardown — swallow cleanly
+                // Expected on circuit teardown, swallow cleanly
             }
         }
 

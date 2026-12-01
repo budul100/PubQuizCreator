@@ -1,9 +1,11 @@
-﻿using System.IO.Compression;
+using System.IO.Compression;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.FileProviders;
 using Npgsql;
 using PubQuizCreator.Core;
 using PubQuizCreator.Core.Interfaces;
@@ -14,10 +16,19 @@ using PubQuizCreator.Services.Content;
 using PubQuizCreator.Services.Data;
 using PubQuizCreator.Services.Export;
 using PubQuizCreator.Web.Helpers;
+using PubQuizCreator.Web.Pages;
 using QuestPDF.Infrastructure;
 
 internal class Program
 {
+    #region Private Fields
+
+    private const int LoginAttemptsPerMinute = 5;
+
+    private static readonly FileExtensionContentTypeProvider contentTypeProvider = new();
+
+    #endregion Private Fields
+
     #region Private Methods
 
     private static async Task<IResult> CreateJsonAsync([FromRoute] Guid quizId,
@@ -51,8 +62,8 @@ internal class Program
 
         var rounds = GetRounds(
             rounds: quiz.Rounds,
-            query: query).ToList();
-        if (rounds.Count == 0)
+            query: query).ToArray();
+        if (rounds.Length == 0)
             return Results.BadRequest("No rounds with slots found for the given selection.");
 
         if (string.IsNullOrWhiteSpace(template))
@@ -65,7 +76,7 @@ internal class Program
         var date = quiz.Date;
         var templateName = Path.GetFileNameWithoutExtension(templatePath).ToLower();
 
-        if (rounds.Count == 1)
+        if (rounds.Length == 1)
         {
             var round = rounds[0];
             var pptx = await exportService.ExportAsync(
@@ -166,6 +177,30 @@ internal class Program
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty)
             .Where(g => g != Guid.Empty).ToHashSet();
+    }
+
+    private static IResult GetMedia(string fileName, SettingsService settingsService)
+    {
+        var safeFileName = Path.GetFileName(fileName);
+        var filePath = Path.Combine(settingsService.GetPathMedia(), safeFileName);
+
+        // Only whitelisted types are served, so an uploaded .html or .svg can never run on the app origin
+        if (!MediaService.IsExtensionAllowed(safeFileName)
+            || !File.Exists(filePath))
+        {
+            return Results.NotFound();
+        }
+
+        if (!contentTypeProvider.TryGetContentType(safeFileName, out var contentType))
+        {
+            contentType = "application/octet-stream";
+        }
+
+        return Results.File(
+            path: filePath,
+            contentType: contentType,
+            lastModified: File.GetLastWriteTimeUtc(filePath),
+            enableRangeProcessing: true);
     }
 
     private static IEnumerable<Round> GetRounds(IEnumerable<Round> rounds, string? query)
@@ -275,6 +310,41 @@ internal class Program
 
         builder.Services.AddAuthorization();
 
+        // Optional: keep the keys outside the container, otherwise every deployment signs all users out
+        var keysPath = builder.Configuration["DataProtection:KeysPath"];
+
+        if (!string.IsNullOrWhiteSpace(keysPath))
+        {
+            Directory.CreateDirectory(keysPath);
+
+            builder.Services.AddDataProtection()
+                .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
+                .SetApplicationName("PubQuizCreator");
+        }
+
+        // Brute force protection: only login attempts (POST) are limited, per client address
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+            options.AddPolicy(LoginModel.RateLimitPolicy, context =>
+            {
+                if (!HttpMethods.IsPost(context.Request.Method))
+                {
+                    return RateLimitPartition.GetNoLimiter("login-page");
+                }
+
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = LoginAttemptsPerMinute,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    });
+            });
+        });
+
         QuestPDF.Settings.License = LicenseType.Community;
 
         var app = builder.Build();
@@ -294,18 +364,12 @@ internal class Program
         app.UseStaticFiles();
         app.UseRouting();
 
+        app.UseRateLimiter();
+
         app.UseAuthentication();
         app.UseAuthorization();
 
-        var settingsService = app.Services.GetRequiredService<SettingsService>();
-
-        app.UseStaticFiles(new StaticFileOptions
-        {
-            FileProvider = new PhysicalFileProvider(settingsService.GetPathMedia()),
-            RequestPath = "/media"
-        });
-
-        app.MapBlazorHub();
+        app.MapBlazorHub().RequireAuthorization();
 
         app.MapGet(
             pattern: "/logout",
@@ -313,19 +377,23 @@ internal class Program
 
         app.MapGet(
             pattern: "/export/quiz/{quizId:guid}/pdf",
-            handler: CreatePrintAsync);
+            handler: CreatePrintAsync).RequireAuthorization();
 
         app.MapGet(
             pattern: "/export/quiz/{quizId:guid}/json",
-            handler: CreateJsonAsync);
+            handler: CreateJsonAsync).RequireAuthorization();
 
         app.MapGet(
             pattern: "/export/quiz/{quizId:guid}/pptx",
-            handler: CreatePptxAsync);
+            handler: CreatePptxAsync).RequireAuthorization();
 
         app.MapGet(
             pattern: "/media/download/{fileName}",
             handler: DownloadMedia).RequireAuthorization();
+
+        app.MapGet(
+            pattern: "/media/{fileName}",
+            handler: GetMedia).RequireAuthorization();
 
         app.MapFallbackToPage("/_Host");
 

@@ -1,5 +1,6 @@
-﻿using System.Net.Http.Json;
+using System.Net.Http.Json;
 using Microsoft.Extensions.Configuration;
+using PubQuizCreator.Core;
 using PubQuizCreator.Core.Types;
 using PubQuizCreator.Services.App.Models;
 
@@ -10,9 +11,14 @@ namespace PubQuizCreator.Services.App
     {
         #region Private Fields
 
-        private readonly string embeddingModel = configuration["Ollama:EmbeddingModel"] ?? "";
+        private readonly string embeddingModel = configuration["Ollama:EmbeddingModel"]
+            ?? Constants.EmbeddingDefaultModel;
 
         private readonly HttpClient httpClient = httpClientFactory.CreateClient("OllamaHealth");
+
+        private bool checkedOnce;
+
+        private bool modelMissingReported;
 
         #endregion Private Fields
 
@@ -56,9 +62,13 @@ namespace PubQuizCreator.Services.App
 
         public async Task CheckOllamaAsync(CancellationToken ct = default)
         {
+            var wasChecked = checkedOnce;
+            var wasOnline = OllamaOnline;
+            var modelMissing = false;
+
             try
             {
-                var response = await httpClient.GetAsync("/api/tags", ct);
+                using var response = await httpClient.GetAsync("/api/tags", ct);
                 OllamaOnline = response.IsSuccessStatusCode;
 
                 if (OllamaOnline && !string.IsNullOrEmpty(embeddingModel))
@@ -70,17 +80,37 @@ namespace PubQuizCreator.Services.App
                     if (!modelFound)
                     {
                         OllamaOnline = false;
-                        toastService.ShowError(
-                            $"Ollama is running, but embedding model \"{embeddingModel}\" is not available.");
+                        modelMissing = true;
                     }
                 }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                return;
             }
             catch
             {
                 OllamaOnline = false;
             }
 
-            OnChange?.Invoke();
+            checkedOnce = true;
+
+            // Report a missing model once, not with every poll
+            if (modelMissing
+                && !modelMissingReported)
+            {
+                toastService.ShowError(
+                    $"Ollama is running, but embedding model \"{embeddingModel}\" is not available.");
+            }
+
+            modelMissingReported = modelMissing;
+
+            // Notify only on a real change, since every notification refreshes the layout with database queries
+            if (!wasChecked
+                || wasOnline != OllamaOnline)
+            {
+                OnChange?.Invoke();
+            }
         }
 
         public void NotifyDataChanged() => OnChange?.Invoke();

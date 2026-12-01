@@ -94,6 +94,27 @@ public class SettingsServiceTests
     }
 
     [Fact]
+    public void GetPptxTemplatePath_ParentFolderName_ReturnsNull()
+    {
+        var root = Directory.CreateTempSubdirectory("pubquiz-templates-");
+
+        try
+        {
+            var templates = root.CreateSubdirectory("templates");
+            File.WriteAllBytes(Path.Combine(root.FullName, "secret.pptx"), [1]);
+            var service = new SettingsService(CreateConfiguration(("Export:TemplatesPath", templates.FullName)));
+
+            var result = service.GetPptxTemplatePath("../secret.pptx");
+
+            Assert.Null(result);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void Read_FontSizeConfigured_ReturnsConfiguredValue()
     {
         var service = new SettingsService(CreateConfiguration(("Print:FontSizeDefault", "9.5")));
@@ -115,6 +136,18 @@ public class SettingsServiceTests
         Assert.Equal(100, result.TextShortWarnLength);
         Assert.Equal("Question {position}", result.TitleFormat);
         Assert.Empty(result.PptxTemplates);
+    }
+
+    [Fact]
+    public async Task SaveFileAsync_UnsupportedExtension_ThrowsInvalidOperationException()
+    {
+        var service = new SettingsService(CreateConfiguration());
+        using var stream = new MemoryStream([1]);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveFileAsync(
+            content: stream,
+            fileName: "template.exe",
+            ct: TestContext.Current.CancellationToken));
     }
 
     #endregion Public Methods

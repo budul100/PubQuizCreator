@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using PubQuizCreator.Core.Models;
 
@@ -11,6 +11,11 @@ namespace PubQuizCreator.Services.Content
         private static readonly JsonSerializerOptions jsonOptions = new()
         {
             WriteIndented = true
+        };
+
+        private static readonly HashSet<string> templateExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".potx", ".pptx"
         };
 
         private readonly string overridePath = GetPathOverride(configuration);
@@ -56,7 +61,8 @@ namespace PubQuizCreator.Services.Content
         {
             if (string.IsNullOrWhiteSpace(fileName)) return null;
 
-            var path = Path.Combine(GetPathTemplates(), fileName);
+            // Only the file name counts, so a template can never point outside the templates folder
+            var path = Path.Combine(GetPathTemplates(), Path.GetFileName(fileName));
 
             return File.Exists(path) ? path : null;
         }
@@ -112,10 +118,15 @@ namespace PubQuizCreator.Services.Content
         public async Task SaveFileAsync(Stream content, string fileName,
             CancellationToken ct = default)
         {
+            if (!templateExtensions.Contains(Path.GetExtension(fileName)))
+            {
+                throw new InvalidOperationException("Only .pptx and .potx templates are supported.");
+            }
+
             var dir = GetPathTemplates();
             Directory.CreateDirectory(dir);
 
-            var path = Path.Combine(dir, fileName);
+            var path = Path.Combine(dir, Path.GetFileName(fileName));
 
             await using var fs = File.Create(path);
             await content.CopyToAsync(fs, ct);

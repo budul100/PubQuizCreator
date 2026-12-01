@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Pgvector;
 using Pgvector.EntityFrameworkCore;
 using PubQuizCreator.Core;
@@ -29,19 +29,13 @@ namespace PubQuizCreator.Services.Data
                     throw new InvalidOperationException("Answer must not be empty for usable questions.");
             }
 
-            try
-            {
-                var text = BuildEmbeddingInput(question);
+            var text = BuildEmbeddingInput(question);
 
-                if (!string.IsNullOrWhiteSpace(text))
-                {
-                    var vector = await embeddingService.GetEmbeddingAsync(text, ct);
-                    question.Embedding = new Vector(vector);
-                }
-            }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException)
+            if (!string.IsNullOrWhiteSpace(text))
             {
-                // Ollama unavailable — save without embedding
+                question.Embedding = await TryGetVectorAsync(
+                    text: text,
+                    ct: ct);
             }
 
             await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -127,7 +121,6 @@ namespace PubQuizCreator.Services.Data
             await using var db = await dbFactory.CreateDbContextAsync(ct);
 
             var query = db.Questions
-                .Include(q => q.Category)
                 .Where(q => !q.IsUnusable
                     && q.CategoryId != null
                     && (q.AllowReuse || !db.RoundSlots.Any(s => s.QuestionId == q.Id)));
@@ -138,9 +131,24 @@ namespace PubQuizCreator.Services.Data
                 query = query.Where(q => q.CategoryId == categoryId);
             }
 
+            // Projection leaves out the embedding vector (about 4 KB per row), which listings never need
             return await query
-                .AsNoTracking()
-                .OrderByDescending(q => q.CreatedAt).ToListAsync(ct);
+                .OrderByDescending(q => q.CreatedAt)
+                .Select(q => new Question
+                {
+                    AllowReuse = q.AllowReuse,
+                    Answer = q.Answer,
+                    Category = q.Category,
+                    CategoryId = q.CategoryId,
+                    CreatedAt = q.CreatedAt,
+                    Description = q.Description,
+                    Id = q.Id,
+                    IsUnusable = q.IsUnusable,
+                    MediaFile = q.MediaFile,
+                    MediaType = q.MediaType,
+                    Text = q.Text
+                })
+                .AsNoTracking().ToListAsync(ct);
         }
 
         public async Task<Dictionary<Guid, int>> GetCountByCategoryAsync(CancellationToken ct = default)
@@ -181,9 +189,11 @@ namespace PubQuizCreator.Services.Data
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                query = query.Where(q => EF.Functions.ILike(q.Text, $"%{search}%")
-                    || EF.Functions.ILike(q.Description, $"%{search}%")
-                    || EF.Functions.ILike(q.Answer, $"%{search}%"));
+                var pattern = $"%{EscapeLike(search)}%";
+
+                query = query.Where(q => EF.Functions.ILike(q.Text, pattern)
+                    || EF.Functions.ILike(q.Description, pattern)
+                    || EF.Functions.ILike(q.Answer, pattern));
             }
 
             // --- Count (before paging) ---
@@ -247,8 +257,6 @@ namespace PubQuizCreator.Services.Data
         {
             await using var db = await dbFactory.CreateDbContextAsync(ct);
 
-            var today = DateOnly.FromDateTime(DateTime.Today);
-
             var categories = await db.Categories
                 .Where(c => !c.IsHidden)
                 .OrderBy(c => c.Name)
@@ -284,8 +292,6 @@ namespace PubQuizCreator.Services.Data
         public async Task<List<Tally>> GetTalliesTotalAsync(CancellationToken ct = default)
         {
             await using var db = await dbFactory.CreateDbContextAsync(ct);
-
-            var today = DateOnly.FromDateTime(DateTime.Today);
 
             var categories = await db.Categories
                 .Where(c => !c.IsHidden)
@@ -326,6 +332,8 @@ namespace PubQuizCreator.Services.Data
             var existing = await db.Questions.FindAsync([question.Id], ct)
                 ?? throw new InvalidOperationException("Question not found.");
 
+            var previousInput = BuildEmbeddingInput(existing);
+
             existing.Text = question.Text;
             existing.Description = question.Description;
             existing.Answer = question.Answer;
@@ -335,18 +343,19 @@ namespace PubQuizCreator.Services.Data
             existing.IsUnusable = question.IsUnusable;
             existing.AllowReuse = question.AllowReuse;
 
-            try
+            var input = BuildEmbeddingInput(existing);
+
+            if (string.IsNullOrWhiteSpace(input))
             {
-                var text = BuildEmbeddingInput(existing);
-                if (!string.IsNullOrWhiteSpace(text))
-                {
-                    var vector = await embeddingService.GetEmbeddingAsync(text, ct);
-                    existing.Embedding = new Vector(vector);
-                }
+                existing.Embedding = null;
             }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException)
+            else if (existing.Embedding == null
+                || input != previousInput)
             {
-                // Ollama unavailable — save without embedding
+                // A stale vector would produce wrong similarity hits, so it is reset when Ollama is unavailable
+                existing.Embedding = await TryGetVectorAsync(
+                    text: input,
+                    ct: ct);
             }
 
             await db.SaveChangesAsync(ct);
@@ -366,5 +375,38 @@ namespace PubQuizCreator.Services.Data
         }
 
         #endregion Public Methods
+
+        #region Private Methods
+
+        private static string EscapeLike(string value)
+        {
+            // Backslash is the default escape character of PostgreSQL LIKE and ILIKE
+            return value
+                .Replace("\\", "\\\\")
+                .Replace("%", "\\%")
+                .Replace("_", "\\_");
+        }
+
+        private async Task<Vector?> TryGetVectorAsync(string text, CancellationToken ct)
+        {
+            try
+            {
+                var vector = await embeddingService.GetEmbeddingAsync(
+                    text: text,
+                    ct: ct);
+
+                return new Vector(vector);
+            }
+            catch (Exception ex) when (ex is HttpRequestException
+                or TaskCanceledException
+                or OperationCanceledException
+                or InvalidOperationException)
+            {
+                // Ollama unavailable or returned an unusable response, so the question is saved without embedding
+                return null;
+            }
+        }
+
+        #endregion Private Methods
     }
 }

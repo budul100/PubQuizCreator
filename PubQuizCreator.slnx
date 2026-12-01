@@ -12,6 +12,7 @@
   </Folder>
   <Folder Name="/Project/">
     <File Path=".dockerignore" />
+    <File Path=".github/workflows/build.yml" />
     <File Path=".github/workflows/deploy.yml" />
     <File Path="docker-compose.dev.yml" />
     <File Path="docker-compose.yml" />

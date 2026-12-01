@@ -1,9 +1,10 @@
-﻿using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using PubQuizCreator.Core;
+using PubQuizCreator.Core.Models;
 using PubQuizCreator.Web.Helpers;
 
-namespace PubQuizCreator.Web.Pages.Settings
+namespace PubQuizCreator.Web.Pages.AppSettings
 {
     public partial class Index
     {
@@ -13,7 +14,7 @@ namespace PubQuizCreator.Web.Pages.Settings
         private DateTime? savedAt;
         private string? saveError;
         private bool saving;
-        private Core.Models.Settings? settings;
+        private Settings? settings;
 
         #endregion Private Fields
 

@@ -1,8 +1,8 @@
-﻿using System.Net.Http.Json;
-using System.Text.Json.Serialization;
+using System.Net.Http.Json;
 using Microsoft.Extensions.Configuration;
 using PubQuizCreator.Core;
 using PubQuizCreator.Core.Interfaces;
+using PubQuizCreator.Services.App.Models;
 
 namespace PubQuizCreator.Services.App
 {
@@ -21,42 +21,25 @@ namespace PubQuizCreator.Services.App
         {
             var request = new OllamaEmbedRequest { Model = model, Input = text };
 
-            var response = await httpClient.PostAsJsonAsync("/api/embed", request, ct);
+            using var response = await httpClient.PostAsJsonAsync("/api/embed", request, ct);
             response.EnsureSuccessStatusCode();
 
             var result = await response.Content.ReadFromJsonAsync<OllamaEmbedResponse>(ct)
                 ?? throw new InvalidOperationException("Ollama returned an empty response.");
 
-            return result.Embeddings[0];
+            var embedding = result.Embeddings?.FirstOrDefault();
+
+            // A vector of another size would fail later at the database, so it is rejected here
+            if (embedding == null
+                || embedding.Length != Constants.EmbeddingDimensions)
+            {
+                throw new InvalidOperationException(
+                    $"Ollama returned no embedding with {Constants.EmbeddingDimensions} dimensions.");
+            }
+
+            return embedding;
         }
 
         #endregion Public Methods
-
-        #region Private Classes
-
-        private sealed class OllamaEmbedRequest
-        {
-            #region Public Properties
-
-            [JsonPropertyName("input")]
-            public string Input { get; set; } = "";
-
-            [JsonPropertyName("model")]
-            public string Model { get; set; } = Constants.EmbeddingDefaultModel;
-
-            #endregion Public Properties
-        }
-
-        private sealed class OllamaEmbedResponse
-        {
-            #region Public Properties
-
-            [JsonPropertyName("embeddings")]
-            public float[][] Embeddings { get; set; } = [];
-
-            #endregion Public Properties
-        }
-
-        #endregion Private Classes
     }
 }

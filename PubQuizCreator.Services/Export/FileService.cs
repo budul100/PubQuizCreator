@@ -1,4 +1,4 @@
-﻿using System.IO.Compression;
+using System.IO.Compression;
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
@@ -29,6 +29,8 @@ namespace PubQuizCreator.Services.Export
 
             stream.Position = 0;
 
+            var isTemplate = false;
+
             // 1. Wrap PresentationDocument in an explicit using block to flush all XML parts
             // and relationships into the memory stream upon closing.
             using (var doc = PresentationDocument.Open(
@@ -37,6 +39,10 @@ namespace PubQuizCreator.Services.Export
             {
                 var presentationPart = doc.PresentationPart
                     ?? throw new InvalidOperationException("PresentationPart is null.");
+
+                isTemplate = presentationPart.ContentType.Contains(
+                    value: "template.main",
+                    comparisonType: StringComparison.OrdinalIgnoreCase);
 
                 var slideParts = GetOrderedSlideParts(presentationPart);
                 var templateMap = MapTemplateSlides(slideParts);
@@ -60,8 +66,16 @@ namespace PubQuizCreator.Services.Export
                     var question = slot.Question!;
                     var nextSlot = i + 1 < slots.Length ? slots[i + 1] : null;
 
+                    // Videos cannot be embedded into the slide, so they are skipped with a hint
                     var hasMedia = !string.IsNullOrWhiteSpace(question.MediaFile)
-                        && question.MediaType is MediaType.Image or MediaType.Audio or MediaType.Video;
+                        && question.MediaType is MediaType.Image or MediaType.Audio;
+
+                    if (!string.IsNullOrWhiteSpace(question.MediaFile)
+                        && question.MediaType == MediaType.Video)
+                    {
+                        toastService.ShowError(
+                            $"Video is not supported in the PowerPoint export and was skipped: {question.MediaFile}");
+                    }
 
                     var sourceTemplate = (hasMedia ? mediaTemplate : default)
                         ?? questionTemplate
@@ -70,6 +84,7 @@ namespace PubQuizCreator.Services.Export
                     if (sourceTemplate == null) continue;
 
                     var clonedSlide = GetSlidePart(
+                        document: doc,
                         presentationPart: presentationPart,
                         sourceSlide: sourceTemplate);
 
@@ -148,7 +163,11 @@ namespace PubQuizCreator.Services.Export
             }
 
             // 2. Convert POTX to PPTX only after 'doc' has been closed and fully flushed
-            return ConvertPotxToPptx(stream.ToArray());
+            var result = stream.ToArray();
+
+            return isTemplate
+                ? ConvertPotxToPptx(result)
+                : result;
         }
 
         #endregion Public Methods
@@ -303,7 +322,8 @@ namespace PubQuizCreator.Services.Export
                 .Select(sid => (SlidePart)presentationPart.GetPartById(sid.RelationshipId!)).ToList();
         }
 
-        private static SlidePart GetSlidePart(PresentationPart presentationPart, SlidePart sourceSlide)
+        private static SlidePart GetSlidePart(PresentationDocument document, PresentationPart presentationPart,
+            SlidePart sourceSlide)
         {
             var newSlidePart = presentationPart.AddNewPart<SlidePart>();
 
@@ -362,32 +382,48 @@ namespace PubQuizCreator.Services.Export
                     id: hypRel.Id);
             }
 
-            // 6. Reuse MediaDataParts directly instead of recreating them!
-            // Reusing the existing MediaDataPart prevents desyncing animation timelines
+            // 6. Give every cloned slide its own copy of the media data parts. A shared part would let the
+            // audio replacement of one slide overwrite the audio of all other slides.
+            // The audio and media relationships of a slide point to the same source part and share one copy.
+            var mediaCopies = new Dictionary<MediaDataPart, MediaDataPart>();
+
             foreach (var dpRef in sourceSlide.DataPartReferenceRelationships)
             {
-                if (dpRef.DataPart is MediaDataPart mediaDataPart)
+                if (dpRef.DataPart is not MediaDataPart sourcePart) continue;
+
+                if (!mediaCopies.TryGetValue(sourcePart, out var mediaDataPart))
                 {
-                    switch (dpRef)
+                    mediaDataPart = document.CreateMediaDataPart(
+                        contentType: sourcePart.ContentType,
+                        extension: Path.GetExtension(sourcePart.Uri.OriginalString));
+
+                    using (var partStream = sourcePart.GetStream())
                     {
-                        case AudioReferenceRelationship audioRef:
-                            newSlidePart.AddAudioReferenceRelationship(
-                                mediaDataPart: mediaDataPart,
-                                id: audioRef.Id);
-                            break;
-
-                        case MediaReferenceRelationship mediaRef:
-                            newSlidePart.AddMediaReferenceRelationship(
-                                mediaDataPart: mediaDataPart,
-                                id: mediaRef.Id);
-                            break;
-
-                        case VideoReferenceRelationship videoRef:
-                            newSlidePart.AddVideoReferenceRelationship(
-                                mediaDataPart: mediaDataPart,
-                                id: videoRef.Id);
-                            break;
+                        mediaDataPart.FeedData(partStream);
                     }
+
+                    mediaCopies[sourcePart] = mediaDataPart;
+                }
+
+                switch (dpRef)
+                {
+                    case AudioReferenceRelationship audioRef:
+                        newSlidePart.AddAudioReferenceRelationship(
+                            mediaDataPart: mediaDataPart,
+                            id: audioRef.Id);
+                        break;
+
+                    case MediaReferenceRelationship mediaRef:
+                        newSlidePart.AddMediaReferenceRelationship(
+                            mediaDataPart: mediaDataPart,
+                            id: mediaRef.Id);
+                        break;
+
+                    case VideoReferenceRelationship videoRef:
+                        newSlidePart.AddVideoReferenceRelationship(
+                            mediaDataPart: mediaDataPart,
+                            id: videoRef.Id);
+                        break;
                 }
             }
 
@@ -534,7 +570,6 @@ namespace PubQuizCreator.Services.Export
 
             // 3. Find the matching relationship and update only its data stream
             var targetRel = slidePart.DataPartReferenceRelationships
-                .OfType<AudioReferenceRelationship>()
                 .FirstOrDefault(rel => rel.Id == audioRelId);
 
             if (targetRel?.DataPart is MediaDataPart targetMediaPart)
@@ -675,8 +710,6 @@ namespace PubQuizCreator.Services.Export
                     fileName: mediaFileName,
                     ct: ct);
 
-                if (mediaBytes == null) return;
-
                 if (mediaType == MediaType.Audio)
                 {
                     ReplaceMediaAudio(
@@ -691,7 +724,7 @@ namespace PubQuizCreator.Services.Export
                         fileName: mediaFileName);
                 }
             }
-            catch (FileNotFoundException)
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
             {
                 toastService.ShowError($"Media file not found: {mediaFileName}");
             }

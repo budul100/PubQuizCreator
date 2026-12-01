@@ -1,5 +1,6 @@
 # ── Build Stage ───────────────────────────────────────────────────────────────
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# The build runs natively on the CI runner. The result is portable, so only the runtime stage is arm64.
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Restore layer: only build config and project files, so source changes keep the NuGet cache

@@ -34,7 +34,9 @@ PubQuizCreator is a self-hosted web application for managing pub quiz questions,
 | `pubquiz-db`  | PostgreSQL 16 with pgvector, internal network only, health-checked |
 | `pubquiz-web` | Blazor application, connected to `proxynet` and the internal db network |
 
-Use [docker-compose.yml](docker-compose.yml) as the template for your server. It references the locally built image `pubquizcreator:latest`. To pull the published image instead, set `image: ghcr.io/budul100/pubquizcreator:latest`.
+Use [docker-compose.yml](docker-compose.yml) as the template for your server.
+
+Every push to `main` runs the `Build Docker Image` workflow. It builds the `linux/arm64` image, pushes it to `ghcr.io/budul100/pubquizcreator` and deploys it over SSH (`docker compose pull` and `docker compose up -d --no-build` in `/opt/pubquizcreator`). The compose file on the server therefore has to reference `ghcr.io/budul100/pubquizcreator:latest`. The `Deploy Docker Image` workflow repeats only the deployment step and is started manually.
 
 ### Environment Variables (`.env`)
 
@@ -48,6 +50,7 @@ Use [docker-compose.yml](docker-compose.yml) as the template for your server. It
 | `Ollama__BaseUrl`                   | Ollama API endpoint (e.g. `http://host.docker.internal:11434`)                  |
 | `Ollama__EmbeddingModel`            | Optional. Embedding model name, defaults to `mxbai-embed-large`                 |
 | `App__SettingsOverridePath`         | Optional. Location of the runtime settings file, defaults to `settings.override.json` next to the app |
+| `DataProtection__KeysPath`          | Optional. Folder for the Data Protection keys (e.g. `/data/keys`). Without it, every deployment signs all users out |
 
 ### Directory Setup
 
@@ -56,6 +59,7 @@ Prepare the working directory (e.g. `/opt/pubquizcreator/`):
 ```text
 ├── .env
 ├── docker-compose.yml
+├── keys/                   # Optional: Data Protection keys, mounted to /data/keys
 ├── media/                  # Uploaded images, audio, and videos
 ├── templates/              # Uploaded PPTX/POTX presentation templates
 └── settings.override.json  # Runtime configuration overrides, create it once with {}
@@ -66,6 +70,8 @@ Create `settings.override.json` before the first start. If the file does not exi
 ```bash
 echo '{}' > settings.override.json
 ```
+
+To keep logins across deployments, set `DataProtection__KeysPath=/data/keys` in the `environment` section of the `pubquiz-web` service and add the volume `./keys:/data/keys`.
 
 Start the containers:
 

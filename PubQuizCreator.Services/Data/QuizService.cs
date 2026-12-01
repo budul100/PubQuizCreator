@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using PubQuizCreator.Core.Models;
 using PubQuizCreator.Data;
 
@@ -285,7 +285,7 @@ namespace PubQuizCreator.Services.Data
                 .Where(q => !q.IsCompleted
                     && q.Date >= today)
                 .OrderByDescending(q => q.Rounds.Any(r => r.Slots.Any(s => s.QuestionId == null)))
-                .OrderBy(q => q.Date)
+                .ThenBy(q => q.Date)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(ct);
         }

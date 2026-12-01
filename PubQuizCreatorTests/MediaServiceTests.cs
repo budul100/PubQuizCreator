@@ -87,6 +87,17 @@ public sealed class MediaServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveAsync_UnsupportedExtension_ThrowsInvalidOperationException()
+    {
+        using var stream = new MemoryStream([1]);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
+            stream: stream,
+            fileName: "page.html",
+            ct: TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task SaveAsync_UpperCaseExtension_ReturnsGuidNameWithLowerCaseExtension()
     {
         using var stream = new MemoryStream([1]);

@@ -1,8 +1,15 @@
-﻿namespace PubQuizCreator.Services.Content
+namespace PubQuizCreator.Services.Content
 {
     public class MediaService(SettingsService settingsService)
     {
         #region Private Fields
+
+        // Whitelist, so uploads like .html or .svg can never be served from the app origin
+        private static readonly HashSet<string> allowedExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".aac", ".avif", ".bmp", ".flac", ".gif", ".jpeg", ".jpg", ".m4a", ".mov",
+            ".mp3", ".mp4", ".ogg", ".opus", ".png", ".wav", ".webm", ".webp"
+        };
 
         private readonly string storagePath = settingsService.GetPathMedia();
 
@@ -12,11 +19,16 @@
 
         public static string GetUrl(string fileName) => $"/media/{fileName}";
 
+        public static bool IsExtensionAllowed(string fileName)
+        {
+            return allowedExtensions.Contains(Path.GetExtension(fileName));
+        }
+
         public void Delete(string? fileName)
         {
             if (string.IsNullOrWhiteSpace(fileName)) return;
 
-            var fullPath = Path.Combine(storagePath, fileName);
+            var fullPath = Path.Combine(storagePath, Path.GetFileName(fileName));
 
             if (File.Exists(fullPath))
             {
@@ -28,7 +40,7 @@
         {
             var fullPath = Path.Combine(
                 storagePath,
-                fileName);
+                Path.GetFileName(fileName));
 
             if (!File.Exists(fullPath))
             {
@@ -44,8 +56,17 @@
 
         public async Task<string> SaveAsync(Stream stream, string fileName, CancellationToken ct = default)
         {
-            var extension = Path.GetExtension(Path.GetFileName(fileName));
-            var file = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+            var extension = Path.GetExtension(Path.GetFileName(fileName)).ToLowerInvariant();
+
+            if (!allowedExtensions.Contains(extension))
+            {
+                throw new InvalidOperationException(
+                    $"Media file type \"{extension}\" is not supported.");
+            }
+
+            Directory.CreateDirectory(storagePath);
+
+            var file = $"{Guid.NewGuid():N}{extension}";
             var path = Path.Combine(storagePath, file);
 
             await using var destination = File.Create(path);
