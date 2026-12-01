@@ -154,7 +154,7 @@ Start the local database and Ollama with the helper script. It creates the `olla
 start-dev.bat
 ```
 
-- **PostgreSQL:** Port `5433` (Password: `dev`)
+- **PostgreSQL:** Port `5433` (User and password: `pubquiz`)
 - **Ollama:** Port `11435`
 
 To do the same by hand:
