@@ -2,7 +2,7 @@ using Microsoft.Extensions.Configuration;
 using PubQuizCreator.Services.Content;
 using Xunit;
 
-namespace PubQuizCreatorTests;
+namespace PubQuizCreator.Tests;
 
 public class SettingsServiceTests
 {

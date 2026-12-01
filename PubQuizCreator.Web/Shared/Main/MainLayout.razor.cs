@@ -7,7 +7,8 @@ public partial class MainLayout
 {
     #region Private Fields
 
-    private CancellationTokenSource cts = new();
+    private readonly CancellationTokenSource cts = new();
+
     private int missingQuestions;
     private PeriodicTimer? timer;
 
@@ -15,7 +16,7 @@ public partial class MainLayout
 
     #region Public Methods
 
-    public void Dispose()
+    public void     Dispose()
     {
         StateService.OnChange -= OnStateChanged;
 
@@ -24,6 +25,8 @@ public partial class MainLayout
 
         timer?.Dispose();
         timer = null;
+
+        GC.SuppressFinalize(this);
     }
 
     #endregion Public Methods

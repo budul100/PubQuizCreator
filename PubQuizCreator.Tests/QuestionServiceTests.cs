@@ -2,7 +2,7 @@ using PubQuizCreator.Core.Models;
 using PubQuizCreator.Services.Data;
 using Xunit;
 
-namespace PubQuizCreatorTests;
+namespace PubQuizCreator.Tests;
 
 public class QuestionServiceTests
 {

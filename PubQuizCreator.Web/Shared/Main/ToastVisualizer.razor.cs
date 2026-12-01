@@ -19,6 +19,8 @@ public partial class ToastVisualizer
     {
         ToastService.OnShow -= Show;
         cts?.Cancel();
+
+        GC.SuppressFinalize(this);
     }
 
     #endregion Public Methods

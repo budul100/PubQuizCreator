@@ -30,6 +30,6 @@
   <Project Path="PubQuizCreator.Data/PubQuizCreator.Data.csproj" />
   <Project Path="PubQuizCreator.Importer/PubQuizCreator.Importer.csproj" />
   <Project Path="PubQuizCreator.Services/PubQuizCreator.Services.csproj" />
+  <Project Path="PubQuizCreator.Tests/PubQuizCreator.Tests.csproj" />
   <Project Path="PubQuizCreator.Web/PubQuizCreator.Web.csproj" />
-  <Project Path="PubQuizCreatorTests/PubQuizCreatorTests.csproj" />
 </Solution>
