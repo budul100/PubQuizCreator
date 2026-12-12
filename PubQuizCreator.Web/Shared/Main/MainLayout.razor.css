@@ -31,9 +31,11 @@ main {
         text-overflow: ellipsis;
     }
 
-@media (max-width: 640.98px) {
-    /* Small screens keep the top row for the search box only */
-    .page-title, .status-badges {
+/* Below 992px there is no room for title, search and badges side by side: next to the 250px
+   sidebar the search box would shrink to nothing. !important beats Bootstrap's .d-flex. */
+@media (max-width: 991.98px) {
+    .page-title,
+    .status-badges {
         display: none !important;
     }
 }
