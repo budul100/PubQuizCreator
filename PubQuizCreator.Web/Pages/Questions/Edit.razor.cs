@@ -16,7 +16,7 @@ public partial class Edit
 {
     #region Private Fields
 
-    private List<Category> categories = [];
+    private Category[] categories = [];
     private bool copiedToClipboard;
     private string? ideaText;
     private bool isInitialized;
@@ -91,7 +91,9 @@ public partial class Edit
         }
 
         if (PreselectedCategoryId.NullIfEmpty() is { } catId)
+        {
             question.CategoryId = catId;
+        }
 
         await ApplyIdeaAsync();
 
@@ -100,10 +102,15 @@ public partial class Edit
 
     protected override void OnParametersSet()
     {
-        if (!isInitialized) return;
+        if (!isInitialized)
+        {
+            return;
+        }
 
         if (PreselectedCategoryId.HasValue && PreselectedCategoryId != Guid.Empty)
+        {
             question.CategoryId = PreselectedCategoryId.Value;
+        }
     }
 
     #endregion Protected Methods
@@ -116,10 +123,16 @@ public partial class Edit
 
     private async Task ApplyIdeaAsync()
     {
-        if (IdeaId.NullIfEmpty() is not { } ideaId) return;
+        if (IdeaId.NullIfEmpty() is not { } ideaId)
+        {
+            return;
+        }
 
         var idea = await IdeaService.GetAsync(ideaId);
-        if (idea == null) return;
+        if (idea == null)
+        {
+            return;
+        }
 
         var normalized = RegexNormalized().Replace(idea.Text.Trim(), " ");
         var match = RegexMatch().Match(normalized);
@@ -144,7 +157,10 @@ public partial class Edit
     private async Task DeleteAndGoBackAsync()
     {
         var confirmed = await JS.ConfirmDeleteAsync(question.Text);
-        if (!confirmed) return;
+        if (!confirmed)
+        {
+            return;
+        }
 
         saveError = null;
 
@@ -174,7 +190,10 @@ public partial class Edit
 
         var confirmed = await JS.ConfirmAsync(
             "Discard this duplicate? The original idea will be deleted permanently.");
-        if (!confirmed) return;
+        if (!confirmed)
+        {
+            return;
+        }
 
         var idea = await IdeaService.GetAsync(ideaId);
         if (idea != null)
@@ -191,7 +210,10 @@ public partial class Edit
         var confirmed = await JS.ConfirmAsync(
             "Mark as unusable? The question will be saved and excluded from all lists, " +
             "but kept for duplicate detection.");
-        if (!confirmed) return;
+        if (!confirmed)
+        {
+            return;
+        }
 
         saving = true;
         saveError = null;
@@ -265,7 +287,9 @@ public partial class Edit
 
         var aiUrl = Configuration["Quiz:AiUrl"];
         if (!string.IsNullOrWhiteSpace(aiUrl))
+        {
             await JS.InvokeVoidAsync("open", aiUrl, "_blank");
+        }
 
         // User feedback: toast and button text
         ToastService.ShowSuccess("Prompt copied to clipboard!");
@@ -347,7 +371,10 @@ public partial class Edit
 
     private async Task SaveAsync()
     {
-        if (!CanSave) return;
+        if (!CanSave)
+        {
+            return;
+        }
 
         saving = true;
         saveError = null;

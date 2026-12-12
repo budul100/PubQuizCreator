@@ -75,7 +75,7 @@
         else
         {
             <div class="mb-2 text-muted small">
-                Showing @paged.Count of @filtered.Count ideas (@entries.Count total)
+                Showing @paged.Length of @filtered.Length ideas (@entries.Length total)
             </div>
 
             @if (!filtered.Any())
@@ -147,7 +147,7 @@
                     }
                 </div>
 
-                <ContentPager TotalItems="filtered.Count"
+                <ContentPager TotalItems="filtered.Length"
                        PageSize="Constants.PageSizeList"
                        CurrentPage="currentPage"
                        PageChanged="OnPageChanged" />

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using PubQuizCreator.Core.Types;
 
@@ -25,9 +25,20 @@ public partial class MediaUpload
     private static MediaType DetectMediaType(IBrowserFile file)
     {
         // Prefer MIME type — more reliable than extension
-        if (file.ContentType.StartsWith("image/")) return MediaType.Image;
-        if (file.ContentType.StartsWith("audio/")) return MediaType.Audio;
-        if (file.ContentType.StartsWith("video/")) return MediaType.Video;
+        if (file.ContentType.StartsWith("image/"))
+        {
+            return MediaType.Image;
+        }
+
+        if (file.ContentType.StartsWith("audio/"))
+        {
+            return MediaType.Audio;
+        }
+
+        if (file.ContentType.StartsWith("video/"))
+        {
+            return MediaType.Video;
+        }
 
         // Fallback to extension if MIME is missing/generic
         return Path.GetExtension(file.Name).ToLowerInvariant() switch

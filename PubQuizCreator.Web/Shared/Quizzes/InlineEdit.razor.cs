@@ -101,7 +101,10 @@ public partial class InlineEdit
 
     private void StartEditing()
     {
-        if (IsReadOnly) return;
+        if (IsReadOnly)
+        {
+            return;
+        }
 
         currentValue = displayValue;
         IsEditing = true;

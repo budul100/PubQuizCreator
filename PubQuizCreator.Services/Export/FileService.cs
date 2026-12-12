@@ -81,7 +81,10 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                     ?? questionTemplate
                     ?? answerTemplate;
 
-                if (sourceTemplate == null) continue;
+                if (sourceTemplate == null)
+                {
+                    continue;
+                }
 
                 var clonedSlide = GetSlidePart(
                     document: doc,
@@ -313,13 +316,13 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         };
     }
 
-    private static List<SlidePart> GetOrderedSlideParts(PresentationPart presentationPart)
+    private static SlidePart[] GetOrderedSlideParts(PresentationPart presentationPart)
     {
         var slideIdList = presentationPart.Presentation?.SlideIdList
             ?? throw new InvalidOperationException("SlideIdList is null.");
 
         return slideIdList.Elements<SlideId>()
-            .Select(sid => (SlidePart)presentationPart.GetPartById(sid.RelationshipId!)).ToList();
+            .Select(sid => (SlidePart)presentationPart.GetPartById(sid.RelationshipId!)).ToArray();
     }
 
     private static SlidePart GetSlidePart(PresentationDocument document, PresentationPart presentationPart,
@@ -345,7 +348,9 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         foreach (var rel in sourceSlide.Parts)
         {
             if (rel.OpenXmlPart is SlideLayoutPart or NotesSlidePart)
+            {
                 continue;
+            }
 
             if (rel.OpenXmlPart is ImagePart imagePart)
             {
@@ -389,7 +394,10 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
 
         foreach (var dpRef in sourceSlide.DataPartReferenceRelationships)
         {
-            if (dpRef.DataPart is not MediaDataPart sourcePart) continue;
+            if (dpRef.DataPart is not MediaDataPart sourcePart)
+            {
+                continue;
+            }
 
             if (!mediaCopies.TryGetValue(sourcePart, out var mediaDataPart))
             {
@@ -460,7 +468,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
             newValue: position);
     }
 
-    private static Dictionary<string, SlidePart> MapTemplateSlides(List<SlidePart> slideParts)
+    private static Dictionary<string, SlidePart> MapTemplateSlides(SlidePart[] slideParts)
     {
         var result = new Dictionary<string, SlidePart>(StringComparer.OrdinalIgnoreCase);
 
@@ -476,7 +484,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         return result;
     }
 
-    private static void RebuildSlideOrder(PresentationPart presentationPart, List<SlidePart> originalOrder,
+    private static void RebuildSlideOrder(PresentationPart presentationPart, SlidePart[] originalOrder,
         Dictionary<string, SlidePart> templateMap, List<SlidePart> questionSlides)
     {
         var presentation = presentationPart.Presentation;
@@ -501,7 +509,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
 
         var insertAt = templateIndices.Length > 0
             ? templateIndices.Min()
-            : originalOrder.Count;
+            : originalOrder.Length;
 
         var removeThrough = templateIndices.Length > 0
             ? templateIndices.Max()
@@ -540,14 +548,20 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
     private static void ReplaceMediaAudio(SlidePart slidePart, byte[] audioBytes)
     {
         var slide = slidePart.Slide;
-        if (slide == null) return;
+        if (slide == null)
+        {
+            return;
+        }
 
         // 1. Locate only the placeholder picture shape designated for media
         var mediaPic = slide.Descendants<Picture>()
             .FirstOrDefault(pic => pic.NonVisualPictureProperties?
                 .NonVisualDrawingProperties?.Name?.Value == Constants.TemplateShapeMedia);
 
-        if (mediaPic == null) return;
+        if (mediaPic == null)
+        {
+            return;
+        }
 
         // 2. Resolve the relationship ID pointing to the target audio data part
         var appNonVisualProps = mediaPic.NonVisualPictureProperties?
@@ -566,7 +580,10 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
             audioRelId = mediaElement?.Embed?.Value;
         }
 
-        if (string.IsNullOrEmpty(audioRelId)) return;
+        if (string.IsNullOrEmpty(audioRelId))
+        {
+            return;
+        }
 
         // 3. Find the matching relationship and update only its data stream
         var targetRel = slidePart.DataPartReferenceRelationships
@@ -595,7 +612,9 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                 .NonVisualDrawingProperties?.Name?.Value == Constants.TemplateShapeMedia);
 
         if (mediaPic?.BlipFill?.Blip is not { Embed.Value: { } relId } blip)
+        {
             return;
+        }
 
         if (slidePart.TryGetPartById(
             id: relId,
@@ -620,11 +639,16 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
     private static void SetShapeText(SlidePart slidePart, string shapeName, string? text)
     {
         if (slidePart.Slide == null || string.IsNullOrEmpty(text))
+        {
             return;
+        }
 
         var shape = FindShapeByName(slide: slidePart.Slide, name: shapeName);
         var txBody = shape?.TextBody;
-        if (txBody == null) return;
+        if (txBody == null)
+        {
+            return;
+        }
 
         var firstPara = txBody.Elements<Drawing.Paragraph>().FirstOrDefault();
         var firstRun = firstPara?.Elements<Drawing.Run>().FirstOrDefault();
@@ -660,7 +684,10 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                 .ApplicationNonVisualDrawingProperties?
                 .GetFirstChild<PlaceholderShape>()?.Type?.Value == PlaceholderValues.Body);
 
-        if (notesBody?.TextBody is not { } txBody) return;
+        if (notesBody?.TextBody is not { } txBody)
+        {
+            return;
+        }
 
         txBody.RemoveAllChildren<Drawing.Paragraph>();
 

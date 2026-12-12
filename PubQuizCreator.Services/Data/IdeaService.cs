@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using PubQuizCreator.Core.Helpers;
 using PubQuizCreator.Core.Models;
 using PubQuizCreator.Core.Types;
@@ -35,7 +35,10 @@ public class IdeaService(IDbContextFactory<AppDbContext> dbFactory)
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var idea = await db.Ideas.FindAsync([id], ct);
-        if (idea == null) return;
+        if (idea == null)
+        {
+            return;
+        }
 
         db.Ideas.Remove(idea);
         await db.SaveChangesAsync(ct);
@@ -50,7 +53,7 @@ public class IdeaService(IDbContextFactory<AppDbContext> dbFactory)
             .FirstOrDefaultAsync(i => i.Id == id, ct);
     }
 
-    public async Task<List<Idea>> GetOpenAsync(CancellationToken ct = default)
+    public async Task<Idea[]> GetOpenAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
@@ -59,22 +62,22 @@ public class IdeaService(IDbContextFactory<AppDbContext> dbFactory)
             .Where(i => !i.IsProcessed)
             .OrderByDescending(i => i.IsTimeSensitive)
             .ThenByDescending(i => i.CreatedAt)
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
     }
 
-    public async Task<List<Tally>> GetTalliesAsync(CancellationToken ct = default)
+    public async Task<Tally[]> GetTalliesAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var categories = await db.Categories
             .Where(c => !c.IsHidden)
             .OrderBy(c => c.Name)
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
 
         var relevants = await db.Ideas
             .Where(i => !i.IsProcessed)
             .Select(i => new { i.CategoryId })
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
 
         var map = relevants
             .Where(i => i.CategoryId.HasValue)
@@ -91,7 +94,7 @@ public class IdeaService(IDbContextFactory<AppDbContext> dbFactory)
             .ThenBy(t => t.Category?.Name)
             .Append(new Tally(
                 category: null,
-                count: unassigned)).ToList();
+                count: unassigned)).ToArray();
     }
 
     public async Task SetProcessedAsync(Guid id, CancellationToken ct = default)

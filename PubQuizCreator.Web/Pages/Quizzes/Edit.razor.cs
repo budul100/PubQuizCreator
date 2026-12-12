@@ -12,23 +12,23 @@ public partial class Edit
     private int addSlotAfterPosition;
     private Guid? addSlotCategoryId;
     private Round? addSlotRound;
-    private List<string> availableTemplates = [];
-    private List<Category> categories = [];
+    private string[] availableTemplates = [];
+    private Category[] categories = [];
     private readonly HashSet<Guid> deselectedRoundIds = [];
     private Guid dragFromRound;
     private Guid dragFromSlot;
     private Guid dragFromSlotRound;
     private RoundSlot? editCategorySlot;
     private Guid? editCategorySlotCategoryId;
-    private List<Question> pickerAll = [];
-    private List<Question> pickerFiltered = [];
+    private Question[] pickerAll = [];
+    private Question[] pickerFiltered = [];
     private RoundSlot? pickerSlot;
     private Quiz? quiz;
     private UnidirectionalInput? searchInput;
     private string searchText = string.Empty;
     private Guid selectedTemplateId;
     private bool showTemplatePicker;
-    private List<Template> templates = [];
+    private Template[] templates = [];
 
     #endregion Private Fields
 
@@ -57,7 +57,7 @@ public partial class Edit
     {
         templates = await TemplateService.GetAllAsync();
         categories = await CategoryService.GetAllAsync();
-        availableTemplates = SettingsService.GetPptxTemplateNames().ToList();
+        availableTemplates = SettingsService.GetPptxTemplateNames().ToArray();
 
         await ReloadAsync();
     }
@@ -66,9 +66,36 @@ public partial class Edit
 
     #region Private Methods
 
+    // A new drag always clears the other kind, so a cancelled drag never takes effect later
+    private void StartRoundDrag(Guid roundId)
+    {
+        if (IsLocked)
+        {
+            return;
+        }
+
+        dragFromRound = roundId;
+        dragFromSlot = Guid.Empty;
+    }
+
+    private void StartSlotDrag(Guid roundId, Guid slotId)
+    {
+        if (IsLocked)
+        {
+            return;
+        }
+
+        dragFromRound = Guid.Empty;
+        dragFromSlot = slotId;
+        dragFromSlotRound = roundId;
+    }
+
     private async Task AddEmptyRoundAsync()
     {
-        if (IsLocked) return;
+        if (IsLocked)
+        {
+            return;
+        }
 
         await QuizService.AddEmptyRoundAsync(Id);
         await ReloadAsync();
@@ -76,7 +103,10 @@ public partial class Edit
 
     private async Task AddRoundFromTemplateAsync()
     {
-        if (IsLocked) return;
+        if (IsLocked)
+        {
+            return;
+        }
 
         await QuizService.AddRoundFromTemplateAsync(Id, selectedTemplateId);
         showTemplatePicker = false;
@@ -89,13 +119,20 @@ public partial class Edit
         pickerFiltered = pickerAll
             .Where(q => string.IsNullOrWhiteSpace(searchText)
                 || q.Text.Contains(searchText, StringComparison.OrdinalIgnoreCase)
-                || q.Answer.Contains(searchText, StringComparison.OrdinalIgnoreCase)).ToList();
+                || q.Answer.Contains(searchText, StringComparison.OrdinalIgnoreCase)).ToArray();
     }
 
     private async Task AssignAsync(Guid questionId)
     {
-        if (IsLocked) return;
-        if (pickerSlot == null) return;
+        if (IsLocked)
+        {
+            return;
+        }
+
+        if (pickerSlot == null)
+        {
+            return;
+        }
 
         await QuizService.AssignQuestionAsync(pickerSlot.Id, questionId);
 
@@ -106,8 +143,15 @@ public partial class Edit
 
     private async Task ConfirmAddSlotAsync()
     {
-        if (IsLocked) return;
-        if (addSlotRound == null) return;
+        if (IsLocked)
+        {
+            return;
+        }
+
+        if (addSlotRound == null)
+        {
+            return;
+        }
 
         // Position 0 inserts above the first slot
         await QuizService.AddSlotToRoundAsync(
@@ -121,8 +165,15 @@ public partial class Edit
 
     private async Task DropRound(Guid dropToId)
     {
-        if (IsLocked) return;
-        if (dragFromRound == Guid.Empty || dragFromRound == dropToId || quiz == null) return;
+        if (IsLocked)
+        {
+            return;
+        }
+
+        if (dragFromRound == Guid.Empty || dragFromRound == dropToId || quiz == null)
+        {
+            return;
+        }
 
         var ordered = quiz.Rounds.OrderBy(r => r.Position).Select(r => r.Id).ToList();
         var fromIdx = ordered.IndexOf(dragFromRound);
@@ -137,9 +188,20 @@ public partial class Edit
 
     private async Task DropSlot(Guid roundId, Guid dropToSlotId)
     {
-        if (IsLocked) return;
-        if (dragFromSlot == Guid.Empty || dragFromSlot == dropToSlotId) return;
-        if (dragFromSlotRound != roundId) return;
+        if (IsLocked)
+        {
+            return;
+        }
+
+        if (dragFromSlot == Guid.Empty || dragFromSlot == dropToSlotId)
+        {
+            return;
+        }
+
+        if (dragFromSlotRound != roundId)
+        {
+            return;
+        }
 
         var round = quiz!.Rounds.First(r => r.Id == roundId);
         var ordered = round.Slots.OrderBy(s => s.Position).Select(s => s.Id).ToList();
@@ -155,7 +217,10 @@ public partial class Edit
 
     private void OpenAddSlot(Round round, int afterPosition)
     {
-        if (IsLocked) return;
+        if (IsLocked)
+        {
+            return;
+        }
 
         addSlotRound = round;
         addSlotAfterPosition = afterPosition;
@@ -164,7 +229,10 @@ public partial class Edit
 
     private async Task OpenPickerAsync(RoundSlot slot)
     {
-        if (IsLocked) return;
+        if (IsLocked)
+        {
+            return;
+        }
 
         pickerSlot = slot;
         pickerAll = [];
@@ -206,7 +274,10 @@ public partial class Edit
 
     private async Task RemoveRoundAsync(Guid roundId)
     {
-        if (IsLocked) return;
+        if (IsLocked)
+        {
+            return;
+        }
 
         var round = quiz!.Rounds.First(r => r.Id == roundId);
 
@@ -217,7 +288,10 @@ public partial class Edit
         }
 
         var confirmed = await JS.ConfirmDeleteAsync($"Round {round.Position}");
-        if (!confirmed) return;
+        if (!confirmed)
+        {
+            return;
+        }
 
         await QuizService.RemoveRoundAsync(roundId);
         deselectedRoundIds.Remove(roundId);
@@ -226,10 +300,16 @@ public partial class Edit
 
     private async Task RemoveSlotAsync(Guid slotId)
     {
-        if (IsLocked) return;
+        if (IsLocked)
+        {
+            return;
+        }
 
         var confirmed = await JS.ConfirmDeleteAsync("this slot");
-        if (!confirmed) return;
+        if (!confirmed)
+        {
+            return;
+        }
 
         await QuizService.RemoveSlotAsync(slotId);
         await ReloadAsync();
@@ -237,7 +317,10 @@ public partial class Edit
 
     private async Task SaveCategoryAsync(Guid slotId)
     {
-        if (IsLocked) return;
+        if (IsLocked)
+        {
+            return;
+        }
 
         await QuizService.AssignCategoryAsync(slotId, editCategorySlotCategoryId);
         editCategorySlot = null;
@@ -247,15 +330,25 @@ public partial class Edit
 
     private async Task SaveHeaderAsync()
     {
-        if (IsLocked) return;
-        if (quiz == null) return;
+        if (IsLocked)
+        {
+            return;
+        }
+
+        if (quiz == null)
+        {
+            return;
+        }
 
         await QuizService.UpdatePropsAsync(quiz.Id, quiz.Title, quiz.Date);
     }
 
     private async Task SaveRoundTitleAsync(Round round, string? newTitle)
     {
-        if (IsLocked) return;
+        if (IsLocked)
+        {
+            return;
+        }
 
         round.Title = newTitle;
         await QuizService.UpdateRoundTitleAsync(round.Id, newTitle);
@@ -269,25 +362,35 @@ public partial class Edit
 
     private void ToggleAllCollapsed()
     {
-        if (quiz == null) return;
+        if (quiz == null)
+        {
+            return;
+        }
 
         var allCollapsed = quiz.Rounds.All(r => AppState.RoundsCollapsed.Contains(r.Id));
 
         if (allCollapsed)
         {
             foreach (var r in quiz.Rounds)
+            {
                 AppState.RoundsCollapsed.Remove(r.Id);
+            }
         }
         else
         {
             foreach (var r in quiz.Rounds)
+            {
                 AppState.RoundsCollapsed.Add(r.Id);
+            }
         }
     }
 
     private void ToggleAllRounds()
     {
-        if (quiz == null) return;
+        if (quiz == null)
+        {
+            return;
+        }
 
         var withSlots = quiz.Rounds
             .Where(r => r.Slots.Count > 0)
@@ -306,7 +409,10 @@ public partial class Edit
 
     private async Task ToggleCompletedAsync()
     {
-        if (quiz == null) return;
+        if (quiz == null)
+        {
+            return;
+        }
 
         await QuizService.UpdateCompletedAsync(quiz.Id, !quiz.IsCompleted);
         quiz.IsCompleted = !quiz.IsCompleted;
@@ -316,7 +422,9 @@ public partial class Edit
     private void ToggleRound(Guid roundId)
     {
         if (!AppState.RoundsCollapsed.Add(roundId))
+        {
             AppState.RoundsCollapsed.Remove(roundId);
+        }
     }
 
     private void ToggleRoundSelection(Guid roundId)
@@ -329,7 +437,10 @@ public partial class Edit
 
     private async Task UnassignAsync(Guid slotId)
     {
-        if (IsLocked) return;
+        if (IsLocked)
+        {
+            return;
+        }
 
         await QuizService.AssignQuestionAsync(slotId, null);
         await ReloadAsync();

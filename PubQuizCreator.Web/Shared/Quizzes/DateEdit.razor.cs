@@ -39,18 +39,26 @@ public partial class DateEdit
         {
             IsEditing = false;
             if (parsed != Value)
+            {
                 await OnConfirm.InvokeAsync(parsed);
+            }
         }
     }
 
     private void HandleKeyDown(KeyboardEventArgs e)
     {
-        if (e.Key == "Escape") IsEditing = false;
+        if (e.Key == "Escape")
+        {
+            IsEditing = false;
+        }
     }
 
     private void StartEditing()
     {
-        if (IsReadOnly) return;
+        if (IsReadOnly)
+        {
+            return;
+        }
 
         currentValue = Value.ToString("yyyy-MM-dd");
         IsEditing = true;

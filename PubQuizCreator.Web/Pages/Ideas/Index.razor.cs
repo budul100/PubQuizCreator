@@ -11,15 +11,15 @@ public partial class Index
 {
     #region Private Fields
 
-    private List<Category> categories = [];
+    private Category[] categories = [];
     private int currentPage = 1;
-    private List<Idea> entries = [];
+    private Idea[] entries = [];
     private Guid? filterCategoryId;
-    private List<Idea> filtered = [];
+    private Idea[] filtered = [];
     private IdeaFilter filterMode = IdeaFilter.All;
     private bool isLoading = true;
     private (Guid IdeaId, Guid? OldCategoryId)? lastAssignment;
-    private List<Idea> paged = [];
+    private Idea[] paged = [];
     private string searchText = "";
     private bool sortAscending = false;
     private Timer? undoTimer;
@@ -70,7 +70,7 @@ public partial class Index
         }
 
         categories = (await CategoryService.GetAllAsync())
-            .Where(c => !c.IsHidden).ToList();
+            .Where(c => !c.IsHidden).ToArray();
         await ReloadAsync();
 
         if (filterMode == IdeaFilter.All
@@ -101,8 +101,8 @@ public partial class Index
                    || i.Text.Contains(searchText, StringComparison.OrdinalIgnoreCase));
 
         filtered = sortAscending
-            ? currents.OrderByDescending(i => i.IsTimeSensitive).ThenBy(i => i.CreatedAt).ToList()
-            : currents.OrderByDescending(i => i.IsTimeSensitive).ThenByDescending(i => i.CreatedAt).ToList();
+            ? currents.OrderByDescending(i => i.IsTimeSensitive).ThenBy(i => i.CreatedAt).ToArray()
+            : currents.OrderByDescending(i => i.IsTimeSensitive).ThenByDescending(i => i.CreatedAt).ToArray();
 
         currentPage = 1;
         ApplyPaging();
@@ -112,12 +112,15 @@ public partial class Index
     {
         paged = filtered
             .Skip((currentPage - 1) * Constants.PageSizeList)
-            .Take(Constants.PageSizeList).ToList();
+            .Take(Constants.PageSizeList).ToArray();
     }
 
     private async Task AssignCategoryAsync(Guid ideaId, string? categoryIdStr)
     {
-        if (!Guid.TryParse(categoryIdStr, out var categoryId)) return;
+        if (!Guid.TryParse(categoryIdStr, out var categoryId))
+        {
+            return;
+        }
 
         var idea = entries.First(i => i.Id == ideaId);
         lastAssignment = (ideaId, idea.CategoryId);
@@ -142,7 +145,10 @@ public partial class Index
         var current = entries.First(i => i.Id == id);
 
         var confirmed = await JS.ConfirmDeleteAsync(current.Text);
-        if (!confirmed) return;
+        if (!confirmed)
+        {
+            return;
+        }
 
         await IdeaService.DeleteAsync(id);
         await MediaCleanupService.DeleteOrphanedAsync(current.MediaFile);
@@ -226,7 +232,11 @@ public partial class Index
 
     private async Task UndoAssignAsync()
     {
-        if (lastAssignment == null) return;
+        if (lastAssignment == null)
+        {
+            return;
+        }
+
         var (ideaId, oldCategoryId) = lastAssignment.Value;
 
         await IdeaService.UpdateCategoryAsync(ideaId, oldCategoryId);

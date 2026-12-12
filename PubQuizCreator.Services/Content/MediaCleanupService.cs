@@ -12,14 +12,20 @@ public class MediaCleanupService(IDbContextFactory<AppDbContext> dbFactory, Medi
     // Call after the database change: a question and its source idea share the same file
     public async Task DeleteOrphanedAsync(string? fileName, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(fileName)) return;
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return;
+        }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var isReferenced = await db.Questions.AnyAsync(q => q.MediaFile == fileName, ct)
             || await db.Ideas.AnyAsync(i => i.MediaFile == fileName && !i.IsProcessed, ct);
 
-        if (isReferenced) return;
+        if (isReferenced)
+        {
+            return;
+        }
 
         try
         {

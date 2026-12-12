@@ -1,6 +1,7 @@
-﻿@page "/templates/{Id:guid}/edit"
+@page "/templates/{Id:guid}/edit"
 @using PubQuizCreator.Services.App
 @using PubQuizCreator.Services.Data
+@using PubQuizCreator.Web.Models
 @inject CategoryService CategoryService
 @inject TemplateService TemplateService
 @inject StateService AppState
@@ -37,7 +38,7 @@ else
                 <span class="text-muted" style="cursor: grab;">☰</span>
                 <span class="text-muted small" style="width: 20px;">@(i + 1)</span>
                 <select class="form-select form-select-sm"
-                        value="@slot.CategoryId"
+                        value="@(slot.CategoryId ?? Guid.Empty)"
                         @onchange="e => slot.CategoryId = Guid.TryParse(e.Value?.ToString(), out var id) ? id : Guid.Empty">
                     <option value="@Guid.Empty">— select —</option>
                     @foreach (var cat in categories)

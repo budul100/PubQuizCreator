@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration;
 using PubQuizCreator.Core;
 using PubQuizCreator.Core.Models;
 using PubQuizCreator.Core.Types;
@@ -46,7 +46,11 @@ public class PrintService(IConfiguration configuration)
     private static void CreateHeader(IContainer cell, string title, bool center = false)
     {
         var container = cell.Padding(4);
-        if (center) container = container.AlignCenter();
+        if (center)
+        {
+            container = container.AlignCenter();
+        }
+
         container.Text(title).SemiBold();
     }
 
@@ -126,11 +130,11 @@ public class PrintService(IConfiguration configuration)
         var rounds = quiz.Rounds
             .Where(r => r.Slots.Count > 0)
             .OrderBy(r => r.Position)
-            .ToList();
+            .ToArray();
 
-        var pageTotal = rounds.Count;
+        var pageTotal = rounds.Length;
 
-        for (var pageIndex = 0; pageIndex < rounds.Count; pageIndex++)
+        for (var pageIndex = 0; pageIndex < rounds.Length; pageIndex++)
         {
             var currentRound = rounds[pageIndex];
             var pageNum = pageIndex + 1;
@@ -160,7 +164,7 @@ public class PrintService(IConfiguration configuration)
         // Content
         var slots = round.Slots
             .OrderBy(s => s.Position)
-            .ToList();
+            .ToArray();
 
         page.Content()
             .PaddingTop(8)

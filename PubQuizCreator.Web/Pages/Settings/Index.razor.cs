@@ -22,7 +22,11 @@ public partial class Index
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
+        if (!firstRender)
+        {
+            return;
+        }
+
         autoOpenCapture = await JS.InvokeAsync<bool>(Constants.AutoOpenGetter);
         StateHasChanged();
     }
@@ -39,10 +43,16 @@ public partial class Index
 
     private async Task RemoveTemplateAsync(string fileName)
     {
-        if (settings == null) return;
+        if (settings == null)
+        {
+            return;
+        }
 
         var confirmed = await JS.ConfirmDeleteAsync(fileName);
-        if (!confirmed) return;
+        if (!confirmed)
+        {
+            return;
+        }
 
         settings.PptxTemplates.Remove(fileName);
         // Note: does not delete the file from disk — only removes it from the list
@@ -50,7 +60,10 @@ public partial class Index
 
     private async Task SaveAsync()
     {
-        if (settings == null) return;
+        if (settings == null)
+        {
+            return;
+        }
 
         saving = true;
         saveError = null;
@@ -78,7 +91,11 @@ public partial class Index
 
     private async Task UploadTemplateAsync(InputFileChangeEventArgs e)
     {
-        if (settings == null) return;
+        if (settings == null)
+        {
+            return;
+        }
+
         try
         {
             var file = e.File;

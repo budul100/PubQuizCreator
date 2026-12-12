@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using PubQuizCreator.Core.Models;
+using PubQuizCreator.Web.Models;
 
 namespace PubQuizCreator.Web.Pages.Templates;
 
@@ -8,7 +9,7 @@ public partial class Edit
 {
     #region Private Fields
 
-    private List<Category> categories = [];
+    private Category[] categories = [];
     private int dragFrom = -1;
     private string? saveError;
     private bool saving;
@@ -32,7 +33,10 @@ public partial class Edit
         categories = await CategoryService.GetAllAsync();
         template = await TemplateService.GetAsync(Id);
 
-        if (template == null) return;
+        if (template == null)
+        {
+            return;
+        }
 
         slots = template.Slots
             .OrderBy(s => s.Position)
@@ -49,7 +53,11 @@ public partial class Edit
 
     private void DropSlot(int dropTo)
     {
-        if (dragFrom < 0 || dragFrom == dropTo) return;
+        if (dragFrom < 0 || dragFrom == dropTo)
+        {
+            return;
+        }
+
         var item = slots[dragFrom];
         slots.RemoveAt(dragFrom);
         slots.Insert(dropTo, item);
@@ -63,7 +71,7 @@ public partial class Edit
         try
         {
             var ids = slots
-                .Select(s => s.CategoryId).ToList();
+                .Select(s => s.CategoryId).ToArray();
 
             await TemplateService.SaveSlotsAsync(Id, ids);
 
@@ -81,22 +89,13 @@ public partial class Edit
 
     private async Task SaveNameAsync()
     {
-        if (template == null) return;
+        if (template == null)
+        {
+            return;
+        }
+
         await TemplateService.RenameAsync(Id, template.Name);
     }
 
     #endregion Private Methods
-
-    #region Private Classes
-
-    private sealed class SlotRow
-    {
-        #region Public Properties
-
-        public Guid? CategoryId { get; set; }
-
-        #endregion Public Properties
-    }
-
-    #endregion Private Classes
 }

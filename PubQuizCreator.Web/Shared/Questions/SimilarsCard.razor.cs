@@ -16,7 +16,7 @@ public partial class SimilarsCard
     private bool isSearching;
     private string lastAnswer = string.Empty;
     private string lastQuestion = string.Empty;
-    private List<Similar> similars = [];
+    private Similar[] similars = [];
 
     #endregion Private Fields
 
@@ -57,7 +57,10 @@ public partial class SimilarsCard
 
         // Only trigger if one of the two fields has actually changed
         if (q == lastQuestion
-            && a == lastAnswer) return;
+            && a == lastAnswer)
+        {
+            return;
+        }
 
         lastQuestion = q;
         lastAnswer = a;

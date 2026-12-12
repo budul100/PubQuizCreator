@@ -8,7 +8,7 @@ public partial class Index
 
     private string newName = "New Template";
     private bool showCreate;
-    private List<Core.Models.Template> templates = [];
+    private Core.Models.Template[] templates = [];
 
     #endregion Private Fields
 
@@ -26,7 +26,11 @@ public partial class Index
 
     private async Task CreateAsync()
     {
-        if (string.IsNullOrWhiteSpace(newName)) return;
+        if (string.IsNullOrWhiteSpace(newName))
+        {
+            return;
+        }
+
         var template = await TemplateService.CreateAsync(newName.Trim());
         Nav.NavigateTo($"/templates/{template.Id}/edit");
     }
@@ -36,7 +40,10 @@ public partial class Index
         var template = templates.First(x => x.Id == id);
 
         var confirmed = await JS.ConfirmDeleteAsync(template.Name);
-        if (!confirmed) return;
+        if (!confirmed)
+        {
+            return;
+        }
 
         await TemplateService.DeleteAsync(id);
         templates = await TemplateService.GetAllAsync();

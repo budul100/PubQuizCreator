@@ -53,14 +53,17 @@ public class SettingsService(IConfiguration configuration)
     {
         return configuration
             .GetSection("Export:PptxTemplates")
-            .Get<List<string>>()
+            .Get<string[]>()
             ?.Where(f => !string.IsNullOrWhiteSpace(f))
             ?? [];
     }
 
     public string? GetPptxTemplatePath(string fileName)
     {
-        if (string.IsNullOrWhiteSpace(fileName)) return null;
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return null;
+        }
 
         // Only the file name counts, so a template can never point outside the templates folder
         var path = Path.Combine(GetPathTemplates(), Path.GetFileName(fileName));

@@ -7,14 +7,14 @@ public partial class Index
 {
     #region Private Fields
 
-    private List<Tally>? ideas;
+    private Tally[]? ideas;
     private int ideasUnassigned;
     private bool isLoaded;
     private int nextOpen;
     private Quiz? nextQuiz;
-    private List<Tally>? nextTallies;
+    private Tally[]? nextTallies;
     private int nextTotal;
-    private List<Tally>? questions;
+    private Tally[]? questions;
 
     #endregion Private Fields
 
@@ -22,10 +22,16 @@ public partial class Index
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
+        if (!firstRender)
+        {
+            return;
+        }
 
         var isInternal = await JS.InvokeAsync<bool>("consumeInternalNavigation");
-        if (isInternal) return;
+        if (isInternal)
+        {
+            return;
+        }
 
         var autoOpen = await JS.InvokeAsync<bool>("getAutoOpenCapture");
         if (autoOpen)
@@ -46,9 +52,9 @@ public partial class Index
 
         if (nextQuiz != default)
         {
-            var slots = nextQuiz.Rounds.SelectMany(r => r.Slots).ToList();
+            var slots = nextQuiz.Rounds.SelectMany(r => r.Slots).ToArray();
 
-            nextTotal = slots.Count;
+            nextTotal = slots.Length;
             nextOpen = slots.Count(s => s.QuestionId == null);
 
             nextTallies = nextQuiz.Rounds
@@ -58,7 +64,7 @@ public partial class Index
                     category: g.Key,
                     count: g.Count(s => s.QuestionId == null)))
                 .OrderBy(x => x.Category?.Name)
-                .ToList();
+                .ToArray();
         }
 
         isLoaded = true;

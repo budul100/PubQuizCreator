@@ -26,7 +26,10 @@ public class MediaService(SettingsService settingsService)
 
     public void Delete(string? fileName)
     {
-        if (string.IsNullOrWhiteSpace(fileName)) return;
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return;
+        }
 
         var fullPath = Path.Combine(storagePath, Path.GetFileName(fileName));
 

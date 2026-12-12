@@ -23,7 +23,7 @@
         {
             var visibleSimilar = similars
                 .Where(sq => sq.Distance < Constants.SimilarityThresholdMedium)
-                .ToList();
+                .ToArray();
 
             @if (!visibleSimilar.Any())
             {

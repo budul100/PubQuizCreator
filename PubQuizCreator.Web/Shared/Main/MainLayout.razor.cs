@@ -40,7 +40,10 @@ public partial class MainLayout
 
     protected override void OnAfterRender(bool firstRender)
     {
-        if (!firstRender) return;
+        if (!firstRender)
+        {
+            return;
+        }
 
         timer = new PeriodicTimer(TimeSpan.FromSeconds(Constants.OllamaStatusPollIntervalSeconds));
         _ = PollOllamaAsync();
@@ -71,7 +74,10 @@ public partial class MainLayout
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         var path = GetPath();
-        if (path == currentPath) return;
+        if (path == currentPath)
+        {
+            return;
+        }
 
         currentPath = path;
         OnDataChanged();

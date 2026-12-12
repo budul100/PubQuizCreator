@@ -61,7 +61,10 @@ public partial class Index
 
     protected override async Task OnParametersSetAsync()
     {
-        if (Query == lastQuery) return;
+        if (Query == lastQuery)
+        {
+            return;
+        }
 
         lastQuery = Query;
         ResetLimits();
@@ -111,7 +114,10 @@ public partial class Index
                 quizLimit: quizLimit,
                 ct: token);
 
-            if (token.IsCancellationRequested) return;
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
 
             result = found;
 
@@ -142,7 +148,10 @@ public partial class Index
                 .Select(e => e.Question.Id).ToArray(),
             ct: token);
 
-        if (token.IsCancellationRequested) return;
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
 
         related = found;
         relatedFailed = found == null;

@@ -80,10 +80,12 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
         {
             var toShift = await db.RoundSlots
                 .Where(s => s.RoundId == roundId && s.Position > afterPosition.Value)
-                .ToListAsync(ct);
+                .ToArrayAsync(ct);
 
             foreach (var s in toShift)
+            {
                 s.Position++;
+            }
         }
 
         var insertAt = afterPosition.HasValue
@@ -110,7 +112,10 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var slot = await db.RoundSlots.FindAsync([slotId], ct);
-        if (slot == null) return;
+        if (slot == null)
+        {
+            return;
+        }
 
         slot.CategoryId = categoryId;
         await db.SaveChangesAsync(ct);
@@ -121,7 +126,10 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var slot = await db.RoundSlots.FindAsync([slotId], ct);
-        if (slot == null) return;
+        if (slot == null)
+        {
+            return;
+        }
 
         slot.QuestionId = questionId;
 
@@ -129,7 +137,9 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
         {
             var question = await db.Questions.FindAsync([questionId.Value], ct);
             if (question?.CategoryId != null)
+            {
                 slot.CategoryId = question.CategoryId;
+            }
         }
 
         await db.SaveChangesAsync(ct);
@@ -151,7 +161,10 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var quiz = await db.Quizzes.FindAsync([quizId], ct);
-        if (quiz == null) return;
+        if (quiz == null)
+        {
+            return;
+        }
 
         db.Quizzes.Remove(quiz);
         await db.SaveChangesAsync(ct);
@@ -170,17 +183,19 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
             .ToArrayAsync(ct);
     }
 
-    public async Task<List<Coverage>> GetCoverageAsync(CancellationToken ct = default)
+    public async Task<Coverage[]> GetCoverageAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var slots = await db.RoundSlots
             .Where(s => !s.Round.Quiz.IsCompleted)
             .Select(s => new { s.CategoryId, s.QuestionId })
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
 
-        if (slots.Count == 0)
+        if (slots.Length == 0)
+        {
             return [];
+        }
 
         var slotsMap = slots
             .Where(s => s.CategoryId.HasValue && s.QuestionId == null)
@@ -196,7 +211,7 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
 
         var categories = await db.Categories
             .Where(c => slotCategories.Contains(c.Id) && !c.IsHidden)
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
 
         var categoryIds = categories
             .Select(c => c.Id)
@@ -207,7 +222,7 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
             .Where(q => categoryIds.Contains(q.CategoryId!.Value))
             .GroupBy(q => q.CategoryId)
             .Select(g => new { CategoryId = g.Key, Count = g.Count() })
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
 
         var questionsMap = questionsCount.ToDictionary(
             keySelector: x => x.CategoryId!.Value,
@@ -219,7 +234,7 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
                 && categoryIds.Contains(i.CategoryId.Value))
             .GroupBy(i => i.CategoryId)
             .Select(g => new { CategoryId = g.Key!.Value, Count = g.Count() })
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
 
         var ideasMap = ideasCount.ToDictionary(
             keySelector: x => x.CategoryId,
@@ -232,7 +247,7 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
                 QuestionsAvailable = questionsMap.GetValueOrDefault(c.Id, 0),
                 SlotsOpen = slotsMap.GetValueOrDefault(c.Id, 0),
                 IdeasAvailable = ideasMap.GetValueOrDefault(c.Id, 0)
-            }).ToList();
+            }).ToArray();
 
         return result;
     }
@@ -249,7 +264,10 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
             .AsSplitQuery()
             .FirstOrDefaultAsync(q => q.Id == quizId, ct);
 
-        if (quiz == null) return null;
+        if (quiz == null)
+        {
+            return null;
+        }
 
         // Questions are loaded separately, since Include would also load their embeddings
         var slots = quiz.Rounds
@@ -295,10 +313,16 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var round = await db.Rounds.FindAsync([roundId], ct);
-        if (round == null) return true;
+        if (round == null)
+        {
+            return true;
+        }
 
         var hasSlots = await db.RoundSlots.AnyAsync(s => s.RoundId == roundId, ct);
-        if (hasSlots) return false;
+        if (hasSlots)
+        {
+            return false;
+        }
 
         var quizId = round.QuizId;
         db.Rounds.Remove(round);
@@ -306,10 +330,12 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
         var remaining = await db.Rounds
             .Where(r => r.QuizId == quizId && r.Id != roundId)
             .OrderBy(r => r.Position)
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
 
-        for (var i = 0; i < remaining.Count; i++)
+        for (var i = 0; i < remaining.Length; i++)
+        {
             remaining[i].Position = i + 1;
+        }
 
         await db.SaveChangesAsync(ct);
         return true;
@@ -320,7 +346,10 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var slot = await db.RoundSlots.FindAsync([slotId], ct);
-        if (slot == null) return;
+        if (slot == null)
+        {
+            return;
+        }
 
         var roundId = slot.RoundId;
         db.RoundSlots.Remove(slot);
@@ -328,10 +357,12 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
         var remaining = await db.RoundSlots
             .Where(s => s.RoundId == roundId && s.Id != slotId)
             .OrderBy(s => s.Position)
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
 
-        for (var i = 0; i < remaining.Count; i++)
+        for (var i = 0; i < remaining.Length; i++)
+        {
             remaining[i].Position = i + 1;
+        }
 
         await db.SaveChangesAsync(ct);
     }
@@ -340,7 +371,7 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
-        var rounds = await db.Rounds.Where(r => r.QuizId == quizId).ToListAsync(ct);
+        var rounds = await db.Rounds.Where(r => r.QuizId == quizId).ToArrayAsync(ct);
         for (var i = 0; i < orderedIds.Count; i++)
         {
             var r = rounds.FirstOrDefault(x => x.Id == orderedIds[i]);
@@ -354,7 +385,7 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
-        var slots = await db.RoundSlots.Where(s => s.RoundId == roundId).ToListAsync(ct);
+        var slots = await db.RoundSlots.Where(s => s.RoundId == roundId).ToArrayAsync(ct);
         for (var i = 0; i < orderedIds.Count; i++)
         {
             var s = slots.FirstOrDefault(x => x.Id == orderedIds[i]);

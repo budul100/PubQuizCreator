@@ -37,7 +37,10 @@ internal sealed class Program
         var quiz = await quizService.GetDetailAsync(
             quizId: quizId,
             ct: ct);
-        if (quiz == default) return Results.NotFound();
+        if (quiz == default)
+        {
+            return Results.NotFound();
+        }
 
         var rounds = GetRounds(
             rounds: quiz.Rounds,
@@ -58,20 +61,28 @@ internal sealed class Program
     {
         var quiz = await quizService.GetDetailAsync(quizId: quizId, ct: ct);
         if (quiz == default)
+        {
             return Results.NotFound();
+        }
 
         var rounds = GetRounds(
             rounds: quiz.Rounds,
             query: query).ToArray();
         if (rounds.Length == 0)
+        {
             return Results.BadRequest("No rounds with slots found for the given selection.");
+        }
 
         if (string.IsNullOrWhiteSpace(template))
+        {
             return Results.BadRequest("Query parameter 'template' is required.");
+        }
 
         var templatePath = settingsService.GetPptxTemplatePath(template);
         if (templatePath == null)
+        {
             return Results.NotFound($"Template '{template}' not found.");
+        }
 
         var date = quiz.Date;
         var templateName = Path.GetFileNameWithoutExtension(templatePath).ToLower();
@@ -135,7 +146,10 @@ internal sealed class Program
         var quiz = await quizService.GetDetailAsync(
             quizId: quizId,
             ct: ct);
-        if (quiz == default) return Results.NotFound();
+        if (quiz == default)
+        {
+            return Results.NotFound();
+        }
 
         var roundIds = GetGuids(query);
 
@@ -171,7 +185,10 @@ internal sealed class Program
 
     private static HashSet<Guid> GetGuids(string? query)
     {
-        if (string.IsNullOrWhiteSpace(query)) return [];
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return [];
+        }
 
         return query
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

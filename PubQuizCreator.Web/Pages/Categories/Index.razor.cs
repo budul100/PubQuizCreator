@@ -7,7 +7,7 @@ public partial class Index
 {
     #region Private Fields
 
-    private List<Category> categories = [];
+    private Category[] categories = [];
     private string newColor = "#95a5a6";
     private string newName = "";
     private Dictionary<Guid, int> questionCounts = [];
@@ -29,7 +29,11 @@ public partial class Index
 
     private async Task CreateAsync()
     {
-        if (string.IsNullOrWhiteSpace(newName)) return;
+        if (string.IsNullOrWhiteSpace(newName))
+        {
+            return;
+        }
+
         await CategoryService.CreateAsync(newName.Trim(), newColor);
         newName = "";
         newColor = "#95a5a6";
@@ -48,7 +52,10 @@ public partial class Index
         }
 
         var confirmed = await JS.ConfirmDeleteAsync(cat.Name);
-        if (!confirmed) return;
+        if (!confirmed)
+        {
+            return;
+        }
 
         await CategoryService.DeleteAsync(id);
         await ReloadAsync();
@@ -75,7 +82,11 @@ public partial class Index
 
     private async Task UpdateNameAsync(Category cat, string name)
     {
-        if (string.IsNullOrWhiteSpace(name) || name == cat.Name) return;
+        if (string.IsNullOrWhiteSpace(name) || name == cat.Name)
+        {
+            return;
+        }
+
         cat.Name = name;
         await CategoryService.UpdateAsync(cat.Id, cat.Name, cat.ColorHex, cat.IsHidden);
     }

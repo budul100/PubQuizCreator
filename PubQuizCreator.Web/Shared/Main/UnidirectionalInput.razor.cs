@@ -98,7 +98,10 @@ public partial class UnidirectionalInput
     private async Task CommitAsync()
     {
         localValue = localValue.Trim();
-        if (localValue == lastKnownValue) return;
+        if (localValue == lastKnownValue)
+        {
+            return;
+        }
 
         lastKnownValue = localValue;
         await ValueChanged.InvokeAsync(localValue);

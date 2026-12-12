@@ -83,8 +83,8 @@ else
         var openSlots = r.Slots.Count(s => s.QuestionId == null);
 
         <div class="card mb-3"
-             draggable="@(!isLocked)"
-             @ondragstart="() => { if (!isLocked) dragFromRound = r.Id; }"
+             draggable="@(isLocked ? "false" : "true")"
+             @ondragstart="() => StartRoundDrag(r.Id)"
              @ondragover="_ => { }"
              @ondragover:preventDefault="true"
              @ondrop="async () => { if (!isLocked) await DropRound(r.Id); }">
@@ -193,8 +193,9 @@ else
                             : "pointer";
 
                         <div class="list-group-item py-2"
-                             draggable="@(!isLocked)"
-                             @ondragstart="() => { if (!isLocked) { dragFromSlot = s.Id; dragFromSlotRound = r.Id; } }"
+                             draggable="@(isLocked ? "false" : "true")"
+                             @ondragstart="() => StartSlotDrag(r.Id, s.Id)"
+                             @ondragstart:stopPropagation="true"
                              @ondragover="_ => { }"
                              @ondragover:preventDefault="true"
                              @ondrop="async () => { if (!isLocked) await DropSlot(r.Id, s.Id); }"
@@ -320,7 +321,7 @@ else
                                     ValueChanged="SetSearch" />
 
                                 <div class="small text-muted mb-2">
-                                    @pickerFiltered.Count of @pickerAll.Count in this category
+                                    @pickerFiltered.Length of @pickerAll.Length in this category
                                 </div>
 
                                 <div class="list-group">

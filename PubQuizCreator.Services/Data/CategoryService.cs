@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using PubQuizCreator.Core.Models;
 using PubQuizCreator.Data;
 
@@ -24,20 +24,23 @@ public class CategoryService(IDbContextFactory<AppDbContext> dbFactory)
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var category = await db.Categories.FindAsync([id], ct);
-        if (category == null) return;
+        if (category == null)
+        {
+            return;
+        }
 
         db.Categories.Remove(category);
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task<List<Category>> GetAllAsync(CancellationToken ct = default)
+    public async Task<Category[]> GetAllAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         return await db.Categories
             .OrderBy(c => c.IsHidden)
             .ThenBy(c => c.Name)
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
     }
 
     public async Task<Dictionary<Guid, int>> GetQuestionCountsAsync(CancellationToken ct = default)
@@ -66,7 +69,10 @@ public class CategoryService(IDbContextFactory<AppDbContext> dbFactory)
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var category = await db.Categories.FindAsync([id], ct);
-        if (category == null) return;
+        if (category == null)
+        {
+            return;
+        }
 
         category.Name = name;
         category.ColorHex = colorHex;

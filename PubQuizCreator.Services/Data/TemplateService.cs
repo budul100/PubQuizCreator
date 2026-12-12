@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using PubQuizCreator.Core.Models;
 using PubQuizCreator.Data;
 
@@ -24,7 +24,10 @@ public class TemplateService(IDbContextFactory<AppDbContext> dbFactory)
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var template = await db.Templates.FindAsync([id], ct);
-        if (template == null) return;
+        if (template == null)
+        {
+            return;
+        }
 
         db.Templates.Remove(template);
         await db.SaveChangesAsync(ct);
@@ -56,14 +59,14 @@ public class TemplateService(IDbContextFactory<AppDbContext> dbFactory)
         return copy;
     }
 
-    public async Task<List<Template>> GetAllAsync(CancellationToken ct = default)
+    public async Task<Template[]> GetAllAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         return await db.Templates
             .Include(t => t.Slots).ThenInclude(s => s.Category)
             .OrderBy(t => t.Name)
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
     }
 
     public async Task<Template?> GetAsync(Guid id, CancellationToken ct = default)
@@ -80,23 +83,26 @@ public class TemplateService(IDbContextFactory<AppDbContext> dbFactory)
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var template = await db.Templates.FindAsync([id], ct);
-        if (template == null) return;
+        if (template == null)
+        {
+            return;
+        }
 
         template.Name = name;
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task SaveSlotsAsync(Guid templateId, List<Guid?> categoryIds, CancellationToken ct = default)
+    public async Task SaveSlotsAsync(Guid templateId, Guid?[] categoryIds, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var existing = await db.TemplateSlots
             .Where(s => s.TemplateId == templateId)
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
 
         db.TemplateSlots.RemoveRange(existing);
 
-        for (var i = 0; i < categoryIds.Count; i++)
+        for (var i = 0; i < categoryIds.Length; i++)
         {
             db.TemplateSlots.Add(new TemplateSlot
             {
@@ -105,6 +111,7 @@ public class TemplateService(IDbContextFactory<AppDbContext> dbFactory)
                 Position = i + 1
             });
         }
+
         await db.SaveChangesAsync(ct);
     }
 

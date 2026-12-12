@@ -1,4 +1,4 @@
-﻿namespace PubQuizCreator.Web.Helpers;
+namespace PubQuizCreator.Web.Helpers;
 
 public static class ColorExtensions
 {
@@ -7,7 +7,10 @@ public static class ColorExtensions
     public static string TextColor(this string hexColor)
     {
         var hex = hexColor.TrimStart('#');
-        if (hex.Length != 6) return "#000";
+        if (hex.Length != 6)
+        {
+            return "#000";
+        }
 
         var r = Convert.ToInt32(hex[..2], 16);
         var g = Convert.ToInt32(hex[2..4], 16);

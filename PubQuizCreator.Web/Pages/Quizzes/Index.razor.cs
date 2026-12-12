@@ -40,7 +40,10 @@ public partial class Index
     private async Task DeleteAsync(QuizSummary quiz)
     {
         var confirmed = await JS.ConfirmDeleteAsync(quiz.Title);
-        if (!confirmed) return;
+        if (!confirmed)
+        {
+            return;
+        }
 
         await QuizService.DeleteAsync(quiz.Id);
         StateService.NotifyDataChanged();

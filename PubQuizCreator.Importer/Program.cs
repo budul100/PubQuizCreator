@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -95,7 +95,9 @@ internal sealed partial class Program
 
                 // Fallback: use long text as short if short is empty
                 if (string.IsNullOrEmpty(textShort))
+                {
                     textShort = textLong;
+                }
 
                 // Parse media type
                 var mediaType = mediaCode switch
@@ -110,7 +112,9 @@ internal sealed partial class Program
                 string? mediaFile = null;
                 var bracketMatch = BracketRegex().Match(textLong);
                 if (bracketMatch.Success)
+                {
                     mediaFile = bracketMatch.Groups[1].Value.Trim();
+                }
 
                 var question = new Question
                 {
@@ -169,9 +173,9 @@ internal sealed partial class Program
             .Split("\n\n", StringSplitOptions.RemoveEmptyEntries)
             .Select(b => BlockRegex().Replace(b.Replace("\n", " "), " ").Trim())
             .Where(b => !string.IsNullOrWhiteSpace(b))
-            .ToList();
+            .ToArray();
 
-        Console.WriteLine($"Found {blocks.Count} ideas in file.");
+        Console.WriteLine($"Found {blocks.Length} ideas in file.");
 
         var imported = 0;
         var skipped = 0;
@@ -205,9 +209,9 @@ internal sealed partial class Program
             .Split("\n\n", StringSplitOptions.RemoveEmptyEntries)
             .Select(b => BlockRegex().Replace(b.Replace("\n", " "), " ").Trim())
             .Where(b => !string.IsNullOrWhiteSpace(b))
-            .ToList();
+            .ToArray();
 
-        Console.WriteLine($"Found {blocks.Count} unusable questions in file.");
+        Console.WriteLine($"Found {blocks.Length} unusable questions in file.");
 
         var imported = 0;
         var skipped = 0;
@@ -271,12 +275,16 @@ internal sealed partial class Program
 
         // --reembed needs no file path
         if (args.Contains("--reembed"))
+        {
             return await ReEmbedAsync(scope);
+        }
 
         // All other modes require a file path
         var filePath = args.ElementAtOrDefault(0);
         if (filePath == null || !File.Exists(filePath))
+        {
             return Error($"File not found: {filePath ?? "(none)"}");
+        }
 
         var ext = Path.GetExtension(filePath).ToLowerInvariant();
         var isUnusable = args.Contains("--unusable");
@@ -299,15 +307,15 @@ internal sealed partial class Program
 
         var questions = await db.Questions
             .Where(q => q.Embedding == null)
-            .ToListAsync();
+            .ToArrayAsync();
 
-        Console.WriteLine($"Found {questions.Count} questions without embedding.");
+        Console.WriteLine($"Found {questions.Length} questions without embedding.");
 
         var ok = 0;
         var failed = 0;
         var pendingSave = 0;
 
-        for (var i = 0; i < questions.Count; i++)
+        for (var i = 0; i < questions.Length; i++)
         {
             var question = questions[i];
             var text = QuestionService.BuildEmbeddingInput(question);
@@ -346,7 +354,7 @@ internal sealed partial class Program
                 }
             }
 
-            Console.Write($"\r  Progress: {i + 1}/{questions.Count} — OK: {ok}, Failed: {failed}   ");
+            Console.Write($"\r  Progress: {i + 1}/{questions.Length} — OK: {ok}, Failed: {failed}   ");
         }
 
         // Save remaining
@@ -371,7 +379,9 @@ internal sealed partial class Program
         // "Question = Answer"
         var eqIdx = block.IndexOf(" = ", StringComparison.Ordinal);
         if (eqIdx > 0)
+        {
             return (block[..eqIdx].Trim(), block[(eqIdx + 3)..].Trim());
+        }
 
         // "Question? Answer"
         var qIdx = block.LastIndexOf('?');
@@ -379,13 +389,17 @@ internal sealed partial class Program
         {
             var after = block[(qIdx + 1)..].Trim();
             if (!string.IsNullOrWhiteSpace(after))
+            {
                 return (block[..(qIdx + 1)].Trim(), after);
+            }
         }
 
         // "Question. Answer" — only if sentence before dot is long enough
         var dotIdx = block.IndexOf(". ", StringComparison.Ordinal);
         if (dotIdx > 15)
+        {
             return (block[..(dotIdx + 1)].Trim(), block[(dotIdx + 2)..].Trim());
+        }
 
         // No split found — whole block is the question, answer empty
         return (block, "");

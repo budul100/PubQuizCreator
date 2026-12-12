@@ -24,10 +24,14 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
         if (!question.IsUnusable)
         {
             if (question.CategoryId == null)
+            {
                 throw new InvalidOperationException("CategoryId must be set for usable questions.");
+            }
 
             if (string.IsNullOrWhiteSpace(question.Answer))
+            {
                 throw new InvalidOperationException("Answer must not be empty for usable questions.");
+            }
         }
 
         var text = BuildEmbeddingInput(question);
@@ -52,7 +56,10 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var question = await db.Questions.FindAsync([id], ct);
-        if (question == null) return;
+        if (question == null)
+        {
+            return;
+        }
 
         var isUsed = await db.RoundSlots.AnyAsync(s => s.QuestionId == id && s.Round.Quiz.IsCompleted, ct);
         if (isUsed)
@@ -63,7 +70,7 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
         // Open quizzes get an empty slot back, otherwise the foreign key blocks the deletion
         var slots = await db.RoundSlots
             .Where(s => s.QuestionId == id)
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
 
         foreach (var slot in slots)
         {
@@ -74,16 +81,18 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task<List<Similar>> FindSimilarsAsync(string text1, string? text2, Guid excludeId, int topN = 5,
+    public async Task<Similar[]> FindSimilarsAsync(string text1, string? text2, Guid excludeId, int topN = 5,
         CancellationToken ct = default)
     {
         var texts = new[] { text1, text2 }
             .Where(t => !string.IsNullOrWhiteSpace(t)
                 && t.Length >= Constants.SimilaritySearchLengthMin)
-            .Distinct().ToList();
+            .Distinct().ToArray();
 
-        if (texts.Count == 0)
+        if (texts.Length == 0)
+        {
             return [];
+        }
 
         var queryVectors = new List<Vector>();
         foreach (var t in texts)
@@ -107,7 +116,7 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
                 .OrderBy(q => q.Embedding!.L2Distance(qv))
                 .Take(topN)
                 .Select(q => new { q.Id, q.Text, q.Answer, Distance = q.Embedding!.L2Distance(qv) })
-                .ToListAsync(ct);
+                .ToArrayAsync(ct);
 
             foreach (var m in matches)
             {
@@ -121,7 +130,7 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
         return candidates
             .OrderBy(kv => kv.Value.MinDistance)
             .Take(topN)
-            .Select(kv => new Similar(kv.Key, kv.Value.Text, kv.Value.Answer, kv.Value.MinDistance)).ToList();
+            .Select(kv => new Similar(kv.Key, kv.Value.Text, kv.Value.Answer, kv.Value.MinDistance)).ToArray();
     }
 
     public async Task<Question?> GetAsync(Guid id, CancellationToken ct = default)
@@ -133,7 +142,7 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
             .FirstOrDefaultAsync(q => q.Id == id, ct);
     }
 
-    public async Task<List<Question>> GetAvailableAsync(Guid? categoryId, CancellationToken ct = default)
+    public async Task<Question[]> GetAvailableAsync(Guid? categoryId, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
@@ -149,7 +158,7 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
         return await query
             .OrderByDescending(q => q.CreatedAt)
             .WithoutEmbedding()
-            .AsNoTracking().ToListAsync(ct);
+            .AsNoTracking().ToArrayAsync(ct);
     }
 
     public async Task<Dictionary<Guid, int>> GetCountByCategoryAsync(CancellationToken ct = default)
@@ -227,21 +236,21 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
         return (entries.ToList(), total);
     }
 
-    public async Task<List<Tally>> GetTalliesOpenAsync(CancellationToken ct = default)
+    public async Task<Tally[]> GetTalliesOpenAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var categories = await db.Categories
             .Where(c => !c.IsHidden)
             .OrderBy(c => c.Name)
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
 
         var relevants = await db.Questions
             .WhereAssignable(db.RoundSlots)
             .Where(q => !q.Category!.IsHidden)
             .GroupBy(q => q.CategoryId)
             .Select(g => new { CategoryId = g.Key, Count = g.Count() })
-            .ToListAsync(ct);
+            .ToArrayAsync(ct);
 
         var map = relevants.ToDictionary(
             x => x.CategoryId!.Value,
@@ -252,13 +261,15 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
                 category: c,
                 count: map.GetValueOrDefault(c.Id, 0)))
             .OrderByDescending(t => t.Count)
-            .ThenBy(t => t.Category?.Name).ToList();
+            .ThenBy(t => t.Category?.Name).ToArray();
     }
 
     public async Task UpdateAsync(Question question, CancellationToken ct = default)
     {
         if (!question.IsUnusable && string.IsNullOrWhiteSpace(question.Answer))
+        {
             throw new InvalidOperationException("Answer must not be empty for usable questions.");
+        }
 
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 

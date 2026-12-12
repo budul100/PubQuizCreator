@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using PubQuizCreator.Core.Models;
 
 namespace PubQuizCreator.Web.Shared;
@@ -7,7 +7,7 @@ public partial class CategorySelector
 {
     #region Public Properties
 
-    [Parameter] public List<Category> Categories { get; set; } = [];
+    [Parameter] public Category[] Categories { get; set; } = [];
 
     [Parameter] public string ConfirmLabel { get; set; } = "Add";
 

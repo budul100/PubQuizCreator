@@ -6,7 +6,7 @@ public partial class ExportButton
 {
     #region Public Properties
 
-    [Parameter] public List<string> AvailableTemplates { get; set; } = [];
+    [Parameter] public string[] AvailableTemplates { get; set; } = [];
 
     [Parameter, EditorRequired] public Guid QuizId { get; set; }
 

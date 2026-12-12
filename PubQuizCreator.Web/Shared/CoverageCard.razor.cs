@@ -11,7 +11,7 @@ public partial class CoverageCard
 {
     #region Private Fields
 
-    private List<Coverage> coverage = [];
+    private Coverage[] coverage = [];
     private bool isLoading = true;
 
     #endregion Private Fields

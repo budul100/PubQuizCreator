@@ -10,7 +10,7 @@ public partial class Index
 {
     #region Private Fields
 
-    private List<Category> categories = [];
+    private Category[] categories = [];
     private Dictionary<Guid, int> countByCategory = [];
     private int currentPage = 1;
     private List<QuestionEntry> entries = [];
@@ -78,8 +78,15 @@ public partial class Index
 
     protected override async Task OnParametersSetAsync()
     {
-        if (!initialized) return;
-        if (InitialCategoryId == lastCategoryId) return;
+        if (!initialized)
+        {
+            return;
+        }
+
+        if (InitialCategoryId == lastCategoryId)
+        {
+            return;
+        }
 
         lastCategoryId = InitialCategoryId;
 
@@ -119,7 +126,10 @@ public partial class Index
             ? await JS.ConfirmDeleteAsync(current.Question.Text)
             : await JS.ConfirmAsync(
                 $"This question is planned in {current.UsedInQuiz}. Delete it and empty that slot?");
-        if (!confirmed) return;
+        if (!confirmed)
+        {
+            return;
+        }
 
         await QuestionService.DeleteAsync(id);
         await MediaCleanupService.DeleteOrphanedAsync(current.Question.MediaFile);

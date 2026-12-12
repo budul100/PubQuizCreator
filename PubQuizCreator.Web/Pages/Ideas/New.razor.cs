@@ -12,7 +12,7 @@ public partial class New
 {
     #region Private Fields
 
-    private List<Category> categories = [];
+    private Category[] categories = [];
     private Guid categoryId;
     private bool isTimeSensitive;
     private MediaType mediaType = MediaType.None;
@@ -36,7 +36,7 @@ public partial class New
     protected override async Task OnInitializedAsync()
     {
         AppState.SetPageTitle("Capture Idea");
-        categories = (await CategoryService.GetAllAsync()).Where(c => !c.IsHidden).ToList();
+        categories = (await CategoryService.GetAllAsync()).Where(c => !c.IsHidden).ToArray();
     }
 
     #endregion Protected Methods
@@ -58,7 +58,10 @@ public partial class New
 
     private async Task SaveAsync()
     {
-        if (string.IsNullOrWhiteSpace(text)) return;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
 
         saving = true;
         saved = false;
