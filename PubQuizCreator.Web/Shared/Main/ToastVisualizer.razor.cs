@@ -1,10 +1,11 @@
-
 namespace PubQuizCreator.Web.Shared.Main;
 
 public partial class ToastVisualizer
     : IDisposable
 {
     #region Private Fields
+
+    private const int DurationInMilliseconds = 4000;
 
     private CancellationTokenSource? cts;
     private bool isError;
@@ -17,6 +18,7 @@ public partial class ToastVisualizer
 
     public void Dispose()
     {
+        ExportNotifier.OnWarning -= ShowWarning;
         ToastService.OnShow -= Show;
         cts?.Cancel();
 
@@ -29,6 +31,7 @@ public partial class ToastVisualizer
 
     protected override void OnInitialized()
     {
+        ExportNotifier.OnWarning += ShowWarning;
         ToastService.OnShow += Show;
     }
 
@@ -39,25 +42,42 @@ public partial class ToastVisualizer
     private void Hide()
     {
         visible = false;
-        InvokeAsync(StateHasChanged);
     }
 
-    private void Show(string msg, bool error)
+    // Events can arrive from other threads, so all state changes run on the renderer
+    private void Show(string msg, bool error) => _ = InvokeAsync(() => ShowAsync(
+        msg: msg,
+        error: error));
+
+    private async Task ShowAsync(string msg, bool error)
     {
         cts?.Cancel();
         cts = new CancellationTokenSource();
+        var token = cts.Token;
 
         message = msg;
         isError = error;
         visible = true;
-        InvokeAsync(StateHasChanged);
+        StateHasChanged();
 
-        // Auto-hide after 4 seconds
-        _ = Task.Delay(4000, cts.Token).ContinueWith(t =>
+        try
         {
-            if (!t.IsCanceled) InvokeAsync(Hide);
-        });
+            await Task.Delay(
+                millisecondsDelay: DurationInMilliseconds,
+                cancellationToken: token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        Hide();
+        StateHasChanged();
     }
+
+    private void ShowWarning(string msg) => Show(
+        msg: msg,
+        error: true);
 
     #endregion Private Methods
 }

@@ -233,8 +233,10 @@ internal sealed class Program
         builder.Services
             .AddSingleton<SettingsService>();
         builder.Services
-            .AddSingleton<ToastService>();
+            .AddSingleton<ExportNotifier>();
 
+        builder.Services
+            .AddScoped<ToastService>();
         builder.Services
             .AddScoped<QuizService>();
         builder.Services
@@ -247,6 +249,8 @@ internal sealed class Program
             .AddScoped<IdeaService>();
         builder.Services
             .AddScoped<MediaService>();
+        builder.Services
+            .AddScoped<MediaCleanupService>();
         builder.Services
             .AddScoped<StateService>();
         builder.Services
@@ -278,7 +282,7 @@ internal sealed class Program
 
         builder.Services.AddSignalR(options =>
         {
-            options.MaximumReceiveMessageSize = Constants.MaxUploadSizeBytes;
+            options.MaximumReceiveMessageSize = Constants.MaxHubMessageSizeBytes;
             options.KeepAliveInterval = TimeSpan.FromSeconds(10);
             options.ClientTimeoutInterval = TimeSpan.FromSeconds(30);
             options.HandshakeTimeout = TimeSpan.FromSeconds(15);
@@ -369,7 +373,7 @@ internal sealed class Program
         app.UseAuthentication();
         app.UseAuthorization();
 
-        app.MapBlazorHub();
+        app.MapBlazorHub().RequireAuthorization();
 
         app.MapGet(
             pattern: "/logout",

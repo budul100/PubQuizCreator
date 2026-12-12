@@ -1,4 +1,4 @@
-﻿@page "/questions/new"
+@page "/questions/new"
 @page "/questions/{Id:guid}/edit"
 @using System.Text.RegularExpressions
 @using PubQuizCreator.Services.App
@@ -103,11 +103,12 @@
                 <label class="form-label fw-semibold">Media</label>
 
                 <MediaUpload 
+                    @key="uploadKey"
                     MediaFile="@question.MediaFile"
                     MediaType="@question.MediaType"
                     PendingFile="@pendingFile"
                     OnFileChanged="OnFileChanged"
-                    OnRemove="RemoveMediaAsync" />
+                    OnRemove="RemoveMedia" />
 
             </div>
 

@@ -6,7 +6,7 @@ public partial class LoadingSpinner
 {
     #region Public Properties
 
-    [Parameter] public string Message { get; set; } = "Loading…";
+    [Parameter] public string Message { get; set; } = "Loadingâ€¦";
 
     #endregion Public Properties
 }

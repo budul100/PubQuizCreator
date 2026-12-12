@@ -16,6 +16,10 @@ public partial class ExportButton
 
     #region Private Properties
 
+    private string DisabledClass => SelectedRoundIds.Any()
+        ? ""
+        : "disabled";
+
     private string JsonHref => $"/export/quiz/{QuizId}/json{RoundsQuery}";
 
     private string PdfHref => $"/export/quiz/{QuizId}/pdf{RoundsQuery}";

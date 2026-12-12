@@ -1,4 +1,4 @@
-﻿namespace PubQuizCreator.Core;
+namespace PubQuizCreator.Core;
 
 public static class Constants
 {
@@ -26,6 +26,9 @@ public static class Constants
 
     // Debounce time in milliseconds for the search input to avoid excessive API calls.
     public const int InputDebounceTime = 800;
+
+    // Maximum size of a single SignalR message (1 MB). Uploads are streamed in smaller chunks.
+    public const long MaxHubMessageSizeBytes = 1024 * 1024;
 
     // Maximum allowed file size for uploads (200 MB).
     public const long MaxUploadSizeBytes = 200 * 1024 * 1024;

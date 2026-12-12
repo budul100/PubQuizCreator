@@ -15,12 +15,13 @@ public partial class New
     private List<Category> categories = [];
     private Guid categoryId;
     private bool isTimeSensitive;
-    private string? mediaFile;
     private MediaType mediaType = MediaType.None;
     private IBrowserFile? pendingFile;
+    private string? saveError;
     private bool saved;
     private bool saving;
     private string text = "";
+    private int uploadKey;
 
     #endregion Private Fields
 
@@ -48,16 +49,11 @@ public partial class New
         mediaType = args.Type;
     }
 
-    private void RemoveMediaAsync()
+    private void RemoveMedia()
     {
-        if (!string.IsNullOrEmpty(mediaFile))
-        {
-            MediaService.Delete(mediaFile);
-        }
-
-        mediaFile = null;
         mediaType = MediaType.None;
         pendingFile = null;
+        uploadKey++;
     }
 
     private async Task SaveAsync()
@@ -66,39 +62,46 @@ public partial class New
 
         saving = true;
         saved = false;
+        saveError = null;
 
-        string? mediaFile = null;
-        var mediaType = MediaType.None;
+        var mediaFile = default(string);
 
-        if (pendingFile != null)
+        try
         {
-            await using var stream = pendingFile.OpenReadStream(
-                maxAllowedSize: Constants.MaxUploadSizeBytes);
+            if (pendingFile != null)
+            {
+                await using var stream = pendingFile.OpenReadStream(
+                    maxAllowedSize: Constants.MaxUploadSizeBytes);
 
-            mediaFile = await MediaService.SaveAsync(
-                stream: stream,
-                fileName: pendingFile.Name);
+                mediaFile = await MediaService.SaveAsync(
+                    stream: stream,
+                    fileName: pendingFile.Name);
+            }
 
-            mediaType = this.mediaType;
+            await IdeaService.CreateAsync(
+                text: text.Trim(),
+                categoryId: categoryId.NullIfEmpty(),
+                isTimeSensitive: isTimeSensitive,
+                mediaFile: mediaFile,
+                mediaType: mediaFile == null
+                    ? MediaType.None
+                    : mediaType);
+
+            text = "";
+            categoryId = Guid.Empty;
+            isTimeSensitive = false;
+            RemoveMedia();
+            saved = true;
         }
-
-        await IdeaService.CreateAsync(
-            text: text.Trim(),
-            categoryId: categoryId.NullIfEmpty(),
-            isTimeSensitive: isTimeSensitive,
-            mediaFile: mediaFile,
-            mediaType: mediaType);
-
-        text = "";
-        categoryId = Guid.Empty;
-        isTimeSensitive = false;
-        pendingFile = null;
-
-        this.mediaFile = null;
-        this.mediaType = MediaType.None;
-
-        saving = false;
-        saved = true;
+        catch (Exception ex)
+        {
+            MediaService.Delete(mediaFile);
+            saveError = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            saving = false;
+        }
     }
 
     #endregion Private Methods

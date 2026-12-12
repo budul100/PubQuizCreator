@@ -11,7 +11,7 @@ using Drawing = DocumentFormat.OpenXml.Drawing;
 
 namespace PubQuizCreator.Services.Export;
 
-public class FileService(MediaService mediaService, SettingsService settingsService, ToastService toastService)
+public class FileService(MediaService mediaService, SettingsService settingsService, ExportNotifier exportNotifier)
 {
     #region Public Methods
 
@@ -73,7 +73,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                 if (!string.IsNullOrWhiteSpace(question.MediaFile)
                     && question.MediaType == MediaType.Video)
                 {
-                    toastService.ShowError(
+                    exportNotifier.Warn(
                         $"Video is not supported in the PowerPoint export and was skipped: {question.MediaFile}");
                 }
 
@@ -723,7 +723,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
-            toastService.ShowError($"Media file not found: {mediaFileName}");
+            exportNotifier.Warn($"Media file not found: {mediaFileName}");
         }
     }
 

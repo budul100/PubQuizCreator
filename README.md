@@ -151,7 +151,7 @@ Prerequisites: .NET 10 SDK (version pinned in `global.json`) and Docker Desktop.
 Start the local database and Ollama with the helper script. It creates the `ollama_models` volume on first use, waits for both services and pulls the embedding model:
 
 ```bat
-start-dev.bat
+_Start-Dev.bat
 ```
 
 - **PostgreSQL:** Port `5433` (User and password: `pubquiz`)

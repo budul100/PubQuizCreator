@@ -144,8 +144,8 @@ public partial class Index
         var confirmed = await JS.ConfirmDeleteAsync(current.Text);
         if (!confirmed) return;
 
-        MediaService.Delete(current.MediaFile);
         await IdeaService.DeleteAsync(id);
+        await MediaCleanupService.DeleteOrphanedAsync(current.MediaFile);
 
         await ReloadAsync();
     }

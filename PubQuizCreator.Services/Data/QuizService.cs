@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using PubQuizCreator.Core.Models;
 using PubQuizCreator.Data;
+using PubQuizCreator.Services.Helpers;
 
 namespace PubQuizCreator.Services.Data;
 
@@ -191,11 +192,6 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
         if (slots.Count == 0)
             return [];
 
-        var assignedIds = slots
-            .Where(s => s.QuestionId != null)
-            .Select(s => s.QuestionId!.Value)
-            .ToHashSet();
-
         var slotsMap = slots
             .Where(s => s.CategoryId.HasValue && s.QuestionId == null)
             .GroupBy(s => s.CategoryId!.Value)
@@ -217,11 +213,8 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
             .ToHashSet();
 
         var questionsCount = await db.Questions
-            .Where(q => q.CategoryId.HasValue
-                && categoryIds.Contains(q.CategoryId.Value)
-                && !q.IsUnusable
-                && !assignedIds.Contains(q.Id)
-                && (q.AllowReuse || !db.RoundSlots.Any(s => s.QuestionId == q.Id && s.Round.Quiz.IsCompleted)))
+            .WhereAssignable(db.RoundSlots)
+            .Where(q => categoryIds.Contains(q.CategoryId!.Value))
             .GroupBy(q => q.CategoryId)
             .Select(g => new { CategoryId = g.Key, Count = g.Count() })
             .ToListAsync(ct);

@@ -14,6 +14,7 @@ public partial class Edit
     private Round? addSlotRound;
     private List<string> availableTemplates = [];
     private List<Category> categories = [];
+    private readonly HashSet<Guid> deselectedRoundIds = [];
     private Guid dragFromRound;
     private Guid dragFromSlot;
     private Guid dragFromSlotRound;
@@ -25,7 +26,6 @@ public partial class Edit
     private Quiz? quiz;
     private UnidirectionalInput? searchInput;
     private string searchText = string.Empty;
-    private HashSet<Guid> selectedRoundIds = [];
     private Guid selectedTemplateId;
     private bool showTemplatePicker;
     private List<Template> templates = [];
@@ -42,6 +42,12 @@ public partial class Edit
 
     // Convenience shorthand used in guards throughout this file
     private bool IsLocked => quiz?.IsCompleted == true;
+
+    // All rounds with slots are selected unless the user has deselected them
+    private Guid[] SelectedRoundIds => quiz?.Rounds
+        .Where(r => r.Slots.Count > 0
+            && !deselectedRoundIds.Contains(r.Id))
+        .Select(r => r.Id).ToArray() ?? [];
 
     #endregion Private Properties
 
@@ -103,14 +109,11 @@ public partial class Edit
         if (IsLocked) return;
         if (addSlotRound == null) return;
 
-        int? afterPosition = addSlotAfterPosition == 0
-            ? null
-            : addSlotAfterPosition;
-
+        // Position 0 inserts above the first slot
         await QuizService.AddSlotToRoundAsync(
-            addSlotRound.Id,
-            addSlotCategoryId,
-            afterPosition);
+            roundId: addSlotRound.Id,
+            categoryId: addSlotCategoryId,
+            afterPosition: addSlotAfterPosition);
 
         addSlotRound = null;
         await ReloadAsync();
@@ -197,20 +200,6 @@ public partial class Edit
                     AppState.RoundsCollapsed.Add(round.Id);
                 }
             }
-
-            // Pre-select all rounds that have slots; preserve existing selection on reload
-            var roundsWithSlots = quiz.Rounds
-                .Where(r => r.Slots.Count > 0)
-                .Select(r => r.Id)
-                .ToHashSet();
-
-            selectedRoundIds = selectedRoundIds.Count == 0
-                ? roundsWithSlots
-                : selectedRoundIds
-                    .Intersect(quiz.Rounds.Select(r => r.Id))
-                    .Union(roundsWithSlots
-                        .Except(quiz.Rounds.Select(r => r.Id)
-                            .Except(roundsWithSlots))).ToHashSet();
         }
     }
 
@@ -230,7 +219,7 @@ public partial class Edit
         if (!confirmed) return;
 
         await QuizService.RemoveRoundAsync(roundId);
-        selectedRoundIds.Remove(roundId);
+        deselectedRoundIds.Remove(roundId);
         await ReloadAsync();
     }
 
@@ -304,13 +293,13 @@ public partial class Edit
             .Select(r => r.Id)
             .ToHashSet();
 
-        if (withSlots.IsSubsetOf(selectedRoundIds))
+        if (withSlots.IsSubsetOf(SelectedRoundIds))
         {
-            selectedRoundIds.ExceptWith(withSlots);
+            deselectedRoundIds.UnionWith(withSlots);
         }
         else
         {
-            selectedRoundIds.UnionWith(withSlots);
+            deselectedRoundIds.ExceptWith(withSlots);
         }
     }
 
@@ -330,8 +319,10 @@ public partial class Edit
 
     private void ToggleRoundSelection(Guid roundId)
     {
-        if (!selectedRoundIds.Add(roundId))
-            selectedRoundIds.Remove(roundId);
+        if (!deselectedRoundIds.Add(roundId))
+        {
+            deselectedRoundIds.Remove(roundId);
+        }
     }
 
     private async Task UnassignAsync(Guid slotId)

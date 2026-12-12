@@ -1,4 +1,4 @@
-﻿@page "/quizzes/{Id:guid}"
+@page "/quizzes/{Id:guid}"
 @inject CategoryService CategoryService
 @inject QuestionService QuestionService
 @inject QuizService QuizService
@@ -55,8 +55,9 @@ else
         <div class="d-flex gap-2 ms-auto flex-shrink-0 align-items-center">
 
             @{
-                var roundsWithSlots = quiz.Rounds.Where(r => r.Slots.Count > 0).ToList();
-                var allSelected = roundsWithSlots.Count > 0 && roundsWithSlots.All(r => selectedRoundIds.Contains(r.Id));
+                var selectedIds = SelectedRoundIds;
+                var allSelected = selectedIds.Length > 0
+                    && selectedIds.Length == quiz.Rounds.Count(r => r.Slots.Count > 0);
             }
 
             <button class="btn btn-sm btn-outline-secondary"
@@ -67,7 +68,7 @@ else
 
             <ExportButton 
                 QuizId="Id"
-                SelectedRoundIds="selectedRoundIds"
+                SelectedRoundIds="selectedIds"
                 AvailableTemplates="availableTemplates" />
 
         </div>
@@ -98,7 +99,7 @@ else
                      class="flex-shrink-0">
                     <input type="checkbox"
                            class="form-check-input"
-                           checked="@selectedRoundIds.Contains(r.Id)"
+                           checked="@(r.Slots.Count > 0 && !deselectedRoundIds.Contains(r.Id))"
                            disabled="@(r.Slots.Count == 0)"
                            @onclick="() => ToggleRoundSelection(r.Id)"
                            @onclick:stopPropagation="true" />

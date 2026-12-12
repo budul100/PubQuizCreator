@@ -115,11 +115,15 @@ public partial class Index
     {
         var current = entries.First(q => q.Question.Id == id);
 
-        var confirmed = await JS.ConfirmDeleteAsync(current.Question.Text);
+        var confirmed = string.IsNullOrEmpty(current.UsedInQuiz)
+            ? await JS.ConfirmDeleteAsync(current.Question.Text)
+            : await JS.ConfirmAsync(
+                $"This question is planned in {current.UsedInQuiz}. Delete it and empty that slot?");
         if (!confirmed) return;
 
-        MediaService.Delete(current.Question.MediaFile);
         await QuestionService.DeleteAsync(id);
+        await MediaCleanupService.DeleteOrphanedAsync(current.Question.MediaFile);
+        StateService.NotifyDataChanged();
 
         entries.RemoveAll(q => q.Question.Id == id);
         countByCategory = await QuestionService.GetCountByCategoryAsync();

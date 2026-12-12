@@ -1,9 +1,9 @@
-﻿@inject ToastService ToastService
+@inject ToastService ToastService
 
 <div class="d-flex gap-1 flex-shrink-0">
 
     @* PDF *@
-    <a class="btn btn-outline-secondary btn-sm"
+    <a class="btn btn-outline-secondary btn-sm @DisabledClass"
        href="@PdfHref"
        target="_blank"
        title="Download PDF">
@@ -11,7 +11,7 @@
     </a>
 
     @* JSON *@
-    <a class="btn btn-outline-secondary btn-sm"
+    <a class="btn btn-outline-secondary btn-sm @DisabledClass"
        href="@JsonHref"
        target="_blank"
        title="Download JSON">
@@ -28,7 +28,7 @@
         }
         else if (AvailableTemplates.Count == 1)
         {
-            <a class="btn btn-outline-secondary btn-sm"
+            <a class="btn btn-outline-secondary btn-sm @DisabledClass"
                href="@PptxHref(AvailableTemplates[0])"
                target="_blank"
                title="@AvailableTemplates[0]">
@@ -38,7 +38,7 @@
         else
         {
             <button type="button"
-                    class="btn btn-outline-secondary btn-sm dropdown-toggle"
+                    class="btn btn-outline-secondary btn-sm dropdown-toggle @DisabledClass"
                     data-bs-toggle="dropdown"
                     aria-expanded="false">
                 <span class="oi oi-cloud-download" /> PPTX

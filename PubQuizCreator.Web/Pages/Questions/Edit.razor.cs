@@ -7,6 +7,7 @@ using PubQuizCreator.Core.Helpers;
 using PubQuizCreator.Core.Models;
 using PubQuizCreator.Core.Types;
 using PubQuizCreator.Services.App;
+using PubQuizCreator.Services.Content;
 using PubQuizCreator.Web.Helpers;
 
 namespace PubQuizCreator.Web.Pages.Questions;
@@ -19,10 +20,12 @@ public partial class Edit
     private bool copiedToClipboard;
     private string? ideaText;
     private bool isInitialized;
+    private string? originalMediaFile;
     private IBrowserFile? pendingFile;
     private Question question = new();
     private string? saveError;
     private bool saving;
+    private int uploadKey;
 
     #endregion Private Fields
 
@@ -47,7 +50,11 @@ public partial class Edit
         && question.CategoryId.HasValue
         && !string.IsNullOrWhiteSpace(question.Answer);
 
+    private bool FromIdea => IdeaId.NullIfEmpty() != null;
+
     private bool IsNew => Id == null;
+
+    [Inject] private MediaCleanupService MediaCleanupService { get; set; } = null!;
 
     [Inject] private ToastService ToastService { get; set; } = null!;
 
@@ -79,6 +86,7 @@ public partial class Edit
                 question.IsUnusable = q.IsUnusable;
                 question.AllowReuse = q.AllowReuse;
                 question.Description = q.Description;
+                originalMediaFile = q.MediaFile;
             }
         }
 
@@ -129,6 +137,7 @@ public partial class Edit
         question.CategoryId = idea.CategoryId;
         question.MediaFile = idea.MediaFile;
         question.MediaType = idea.MediaType;
+        originalMediaFile = idea.MediaFile;
         ideaText = idea.Text;
     }
 
@@ -137,10 +146,22 @@ public partial class Edit
         var confirmed = await JS.ConfirmDeleteAsync(question.Text);
         if (!confirmed) return;
 
-        if (Id.HasValue)
-            await QuestionService.DeleteAsync(Id.Value);
+        saveError = null;
 
-        Nav.NavigateTo(ReturnUrl ?? "/questions");
+        try
+        {
+            if (Id.HasValue)
+            {
+                await QuestionService.DeleteAsync(Id.Value);
+                await MediaCleanupService.DeleteOrphanedAsync(originalMediaFile);
+            }
+
+            Nav.NavigateTo(ReturnUrl ?? "/questions");
+        }
+        catch (InvalidOperationException ex)
+        {
+            saveError = ex.Message;
+        }
     }
 
     private async Task DiscardIdeaAndGoBackAsync()
@@ -158,8 +179,8 @@ public partial class Edit
         var idea = await IdeaService.GetAsync(ideaId);
         if (idea != null)
         {
-            MediaService.Delete(idea.MediaFile);
             await IdeaService.DeleteAsync(ideaId);
+            await MediaCleanupService.DeleteOrphanedAsync(idea.MediaFile);
         }
 
         Nav.NavigateTo("/ideas");
@@ -177,21 +198,15 @@ public partial class Edit
 
         try
         {
-            question.Id = Id ?? Guid.NewGuid();
             question.AllowReuse = false;
             question.IsUnusable = true;
 
-            if (IsNew) await QuestionService.CreateAsync(question);
-            else await QuestionService.UpdateAsync(question);
+            await PersistAsync();
+            await CompleteMediaAsync();
 
-            if (IdeaId.HasValue && IdeaId != Guid.Empty)
-                await IdeaService.SetProcessedAsync(IdeaId.Value);
-
-            var url = IdeaId.HasValue && IdeaId != Guid.Empty
+            Nav.NavigateTo(FromIdea
                 ? "/ideas"
-                : ReturnUrl ?? "/questions";
-
-            Nav.NavigateTo(url);
+                : ReturnUrl ?? "/questions");
         }
         catch (Exception ex)
         {
@@ -239,7 +254,7 @@ public partial class Edit
             ?? "Category: {category}\nQuestion: {question}\nAnswer: {answer}";
 
         var categoryName = categories
-            .FirstOrDefault(c => c.Id == question.CategoryId)?.Name ?? "—";
+            .FirstOrDefault(c => c.Id == question.CategoryId)?.Name ?? "â€”";
 
         var prompt = template
             .Replace("{category}", categoryName)
@@ -252,7 +267,7 @@ public partial class Edit
         if (!string.IsNullOrWhiteSpace(aiUrl))
             await JS.InvokeVoidAsync("open", aiUrl, "_blank");
 
-        // Feedback an den User: Toast + Button-Text
+        // User feedback: toast and button text
         ToastService.ShowSuccess("Prompt copied to clipboard!");
         copiedToClipboard = true;
 
@@ -263,16 +278,71 @@ public partial class Edit
         });
     }
 
-    private void RemoveMediaAsync()
+    // Marks the source idea as processed first, so its reference no longer keeps a replaced file alive
+    private async Task CompleteMediaAsync()
     {
-        if (!string.IsNullOrEmpty(question.MediaFile))
+        if (IdeaId.NullIfEmpty() is { } ideaId)
         {
-            MediaService.Delete(question.MediaFile);
+            await IdeaService.SetProcessedAsync(ideaId);
         }
 
+        if (originalMediaFile != question.MediaFile)
+        {
+            await MediaCleanupService.DeleteOrphanedAsync(originalMediaFile);
+        }
+
+        originalMediaFile = question.MediaFile;
+    }
+
+    private async Task PersistAsync()
+    {
+        var previousFile = question.MediaFile;
+        var uploadedFile = default(string);
+
+        try
+        {
+            // Upload pending file to disk before persisting metadata
+            if (pendingFile != null)
+            {
+                await using var stream = pendingFile.OpenReadStream(
+                    maxAllowedSize: Constants.MaxUploadSizeBytes);
+
+                uploadedFile = await MediaService.SaveAsync(
+                    stream: stream,
+                    fileName: pendingFile.Name);
+
+                question.MediaFile = uploadedFile;
+            }
+
+            question.Id = Id ?? Guid.NewGuid();
+
+            if (IsNew)
+            {
+                await QuestionService.CreateAsync(question);
+            }
+            else
+            {
+                await QuestionService.UpdateAsync(question);
+            }
+        }
+        catch
+        {
+            MediaService.Delete(uploadedFile);
+            question.MediaFile = previousFile;
+            throw;
+        }
+
+        pendingFile = null;
+        uploadKey++;
+    }
+
+    // The file itself is deleted on save only, so "Cancel" keeps it
+    private void RemoveMedia()
+    {
         question.MediaFile = null;
         question.MediaType = MediaType.None;
         pendingFile = null;
+        uploadKey++;
     }
 
     private async Task SaveAsync()
@@ -284,45 +354,26 @@ public partial class Edit
 
         try
         {
-            // Upload pending file to disk before persisting metadata
-            if (pendingFile != null)
-            {
-                // Delete old file if being replaced
-                if (!string.IsNullOrEmpty(question.MediaFile))
-                {
-                    MediaService.Delete(question.MediaFile);
-                }
-
-                await using var stream = pendingFile.OpenReadStream(
-                    maxAllowedSize: Constants.MaxUploadSizeBytes);
-
-                question.MediaFile = await MediaService.SaveAsync(
-                    stream: stream,
-                    fileName: pendingFile.Name);
-            }
-
-            question.Id = Id ?? Guid.NewGuid();
-
-            if (IsNew) await QuestionService.CreateAsync(question);
-            else await QuestionService.UpdateAsync(question);
+            await PersistAsync();
+            await CompleteMediaAsync();
 
             StateService.NotifyDataChanged();
 
             var nextCategoryId = question.CategoryId;
 
-            question = new Question
+            if (FromIdea)
             {
-                CategoryId = nextCategoryId
-            };
-
-            if (IdeaId.HasValue && IdeaId != Guid.Empty)
-            {
-                await IdeaService.SetProcessedAsync(IdeaId.Value);
                 Nav.NavigateTo("/ideas");
             }
             else if (IsNew)
             {
                 // Stay on new form, carry category selection over
+                question = new Question
+                {
+                    CategoryId = nextCategoryId
+                };
+                originalMediaFile = null;
+
                 var query = nextCategoryId.HasValue ? $"?categoryId={nextCategoryId}" : "";
                 Nav.NavigateTo($"/questions/new{query}");
             }

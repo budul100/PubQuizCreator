@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace PubQuizCreator.Web.Shared.Main;
@@ -95,6 +95,15 @@ public partial class UnidirectionalInput
         await FocusAsync();
     }
 
+    private async Task CommitAsync()
+    {
+        localValue = localValue.Trim();
+        if (localValue == lastKnownValue) return;
+
+        lastKnownValue = localValue;
+        await ValueChanged.InvokeAsync(localValue);
+    }
+
     private void HandleFocus()
     {
         isFocused = true;
@@ -129,11 +138,7 @@ public partial class UnidirectionalInput
         isFocused = false;
         debounceCts?.Cancel();
 
-        var trimmed = localValue.Trim();
-        localValue = trimmed;
-        lastKnownValue = trimmed;
-
-        await ValueChanged.InvokeAsync(localValue);
+        await CommitAsync();
 
         if (OnInputBlur.HasDelegate)
         {
@@ -146,10 +151,7 @@ public partial class UnidirectionalInput
         if (e.Key == "Enter")
         {
             debounceCts?.Cancel();
-            var trimmed = localValue.Trim();
-            localValue = trimmed;
-            lastKnownValue = trimmed;
-            await ValueChanged.InvokeAsync(localValue);
+            await CommitAsync();
         }
 
         if (OnKeyDown.HasDelegate)

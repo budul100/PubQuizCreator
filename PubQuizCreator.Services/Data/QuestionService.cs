@@ -6,6 +6,7 @@ using PubQuizCreator.Core.Interfaces;
 using PubQuizCreator.Core.Models;
 using PubQuizCreator.Core.Types;
 using PubQuizCreator.Data;
+using PubQuizCreator.Services.Helpers;
 
 namespace PubQuizCreator.Services.Data;
 
@@ -52,6 +53,22 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
 
         var question = await db.Questions.FindAsync([id], ct);
         if (question == null) return;
+
+        var isUsed = await db.RoundSlots.AnyAsync(s => s.QuestionId == id && s.Round.Quiz.IsCompleted, ct);
+        if (isUsed)
+        {
+            throw new InvalidOperationException("The question is part of a completed quiz and cannot be deleted.");
+        }
+
+        // Open quizzes get an empty slot back, otherwise the foreign key blocks the deletion
+        var slots = await db.RoundSlots
+            .Where(s => s.QuestionId == id)
+            .ToListAsync(ct);
+
+        foreach (var slot in slots)
+        {
+            slot.QuestionId = null;
+        }
 
         db.Questions.Remove(question);
         await db.SaveChangesAsync(ct);
@@ -121,9 +138,7 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var query = db.Questions
-            .Where(q => !q.IsUnusable
-                && q.CategoryId != null
-                && (q.AllowReuse || !db.RoundSlots.Any(s => s.QuestionId == q.Id)));
+            .WhereAssignable(db.RoundSlots);
 
         if (categoryId != null
             && categoryId != Guid.Empty)
@@ -262,17 +277,9 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
             .OrderBy(c => c.Name)
             .ToListAsync(ct);
 
-        var assignedIds = (await db.RoundSlots
-            .Where(s => s.QuestionId != null)
-            .Select(s => s.QuestionId!.Value)
-            .Distinct()
-            .ToListAsync(ct)).ToHashSet();
-
         var relevants = await db.Questions
-            .Where(q => !q.IsUnusable
-                && !q.Category!.IsHidden
-                && q.CategoryId.HasValue
-                && !assignedIds.Contains(q.Id))
+            .WhereAssignable(db.RoundSlots)
+            .Where(q => !q.Category!.IsHidden)
             .GroupBy(q => q.CategoryId)
             .Select(g => new { CategoryId = g.Key, Count = g.Count() })
             .ToListAsync(ct);
@@ -360,8 +367,9 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
 
         await db.SaveChangesAsync(ct);
 
+        // Completed quizzes keep the category they were played with
         await db.RoundSlots
-            .Where(s => s.QuestionId == question.Id)
+            .Where(s => s.QuestionId == question.Id && !s.Round.Quiz.IsCompleted)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.CategoryId, existing.CategoryId), ct);
     }
 

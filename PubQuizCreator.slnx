@@ -1,9 +1,4 @@
 <Solution>
-  <Configurations>
-    <Platform Name="Any CPU" />
-    <Platform Name="x64" />
-    <Platform Name="x86" />
-  </Configurations>
   <Folder Name="/Additionals/">
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
@@ -18,7 +13,7 @@
     <File Path="docker-compose.yml" />
     <File Path="Dockerfile" />
     <File Path="OLLAMA.md" />
-    <File Path="start-dev.bat" />
+    <File Path="_Start-Dev.bat" />
   </Folder>
   <Folder Name="/Project/Helpers/">
     <File Path="_Helpers/Database-Backup.bat" />
@@ -26,10 +21,12 @@
     <File Path="_Helpers/Database-Rebuild.bat" />
     <File Path="_Helpers/Database-Restore.ps1" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="PubQuizCreator.Tests/PubQuizCreator.Tests.csproj" />
+  </Folder>
   <Project Path="PubQuizCreator.Core/PubQuizCreator.Core.csproj" />
   <Project Path="PubQuizCreator.Data/PubQuizCreator.Data.csproj" />
   <Project Path="PubQuizCreator.Importer/PubQuizCreator.Importer.csproj" />
   <Project Path="PubQuizCreator.Services/PubQuizCreator.Services.csproj" />
-  <Project Path="PubQuizCreator.Tests/PubQuizCreator.Tests.csproj" />
   <Project Path="PubQuizCreator.Web/PubQuizCreator.Web.csproj" />
 </Solution>
