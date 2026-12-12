@@ -1,8 +1,13 @@
-<div class="global-search">
-    <UnidirectionalInput id="global-search"
+<div class="global-search d-flex gap-1">
+    <UnidirectionalInput @ref="input"
+                         id="global-search"
                          Placeholder="Search everything (Ctrl+K)"
                          ShowClearButton="true"
                          Value="@text"
                          ValueChanged="OnTextChangedAsync"
-                         OnKeyDown="OnKeyDown" />
+                         OnKeyDown="OnKeyDownAsync" />
+    <button class="btn btn-outline-secondary btn-sm flex-shrink-0" type="button" title="Search"
+            aria-label="Search" @onclick="SearchAsync">
+        <span class="oi oi-magnifying-glass" />
+    </button>
 </div>

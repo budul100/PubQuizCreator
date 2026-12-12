@@ -1,8 +1,8 @@
-﻿<div class="unidirectional-input-wrapper">
+<div class="unidirectional-input-wrapper">
     @if (Multiline)
     {
         <textarea class="@CssClass"
-                  placeholder="@Placeholder"
+                  placeholder="@EffectivePlaceholder"
                   rows="@Rows"
                   value="@localValue"
                   @ref="inputRef"
@@ -15,7 +15,7 @@
     else
     {
         <input class="@CssClass"
-               placeholder="@Placeholder"
+               placeholder="@EffectivePlaceholder"
                value="@localValue"
                @ref="inputRef"
                @onfocus="HandleFocus"
@@ -25,7 +25,7 @@
                @attributes="AdditionalAttributes" />
     }
 
-    @if (ShowClearButton && !string.IsNullOrEmpty(localValue))
+    @if (ShowClearButton)
     {
         <button class="unidirectional-input-clear-btn"
                 tabindex="-1"

@@ -12,6 +12,7 @@ public partial class GlobalSearch
 
     private const string SearchPath = "/search";
 
+    private UnidirectionalInput? input;
     private string text = string.Empty;
 
     #endregion Private Fields
@@ -59,12 +60,12 @@ public partial class GlobalSearch
             replace: IsOnSearchPage);
     }
 
-    // Enter opens the search page, so typing alone never leaves a form with unsaved changes
-    private void OnKeyDown(KeyboardEventArgs e)
+    // Only Enter or the button open the search page, so typing alone never leaves a form with unsaved changes
+    private async Task OnKeyDownAsync(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(text))
+        if (e.Key == "Enter")
         {
-            Navigate();
+            await SearchAsync();
         }
     }
 
@@ -94,6 +95,18 @@ public partial class GlobalSearch
         text = IsOnSearchPage && query.TryGetValue("q", out var value)
             ? value.ToString()
             : string.Empty;
+    }
+
+    private async Task SearchAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            Navigate();
+        }
+        else if (input != null)
+        {
+            await input.FocusAsync();
+        }
     }
 
     #endregion Private Methods

@@ -1,4 +1,4 @@
-﻿.unidirectional-input-wrapper {
+.unidirectional-input-wrapper {
     position: relative;
     display: flex;
     width: 100%;
@@ -19,6 +19,11 @@
     color: #6c757d;
     padding: 0 2px;
     z-index: 10;
+}
+
+/* No clear button while the field is empty. Pure CSS, so it reacts while typing without a server render */
+.unidirectional-input-wrapper .form-control:placeholder-shown ~ .unidirectional-input-clear-btn {
+    display: none;
 }
 
 .unidirectional-input-clear-btn:hover {

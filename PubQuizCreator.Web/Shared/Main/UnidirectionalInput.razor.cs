@@ -42,6 +42,15 @@ public partial class UnidirectionalInput
 
     #endregion Public Properties
 
+    #region Private Properties
+
+    // The clear button is hidden via :placeholder-shown, which needs a non-empty placeholder
+    private string EffectivePlaceholder => string.IsNullOrEmpty(Placeholder)
+        ? " "
+        : Placeholder;
+
+    #endregion Private Properties
+
     #region Public Methods
 
     public Task ClearAsync()
