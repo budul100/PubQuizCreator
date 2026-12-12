@@ -248,6 +248,8 @@ internal sealed class Program
         builder.Services
             .AddScoped<IdeaService>();
         builder.Services
+            .AddScoped<SearchService>();
+        builder.Services
             .AddScoped<MediaService>();
         builder.Services
             .AddScoped<MediaCleanupService>();

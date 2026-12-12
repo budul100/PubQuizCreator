@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Components;
 using PubQuizCreator.Core.Models;
 using PubQuizCreator.Core.Types;
+using PubQuizCreator.Services.App;
 using PubQuizCreator.Services.Data;
 
 namespace PubQuizCreator.Web.Shared;
 
 public partial class CoverageCard
+    : IDisposable
 {
     #region Private Fields
 
@@ -14,7 +16,20 @@ public partial class CoverageCard
 
     #endregion Private Fields
 
+    #region Public Methods
+
+    public void Dispose()
+    {
+        StateService.OnDataChanged -= OnDataChanged;
+
+        GC.SuppressFinalize(this);
+    }
+
+    #endregion Public Methods
+
     #region Public Properties
+
+    [Inject] public StateService StateService { get; set; } = null!;
 
     [Parameter] public CoverageMode Mode { get; set; } = CoverageMode.QuestionsToSlots;
 
@@ -26,18 +41,10 @@ public partial class CoverageCard
 
     #region Private Properties
 
-    private IEnumerable<Coverage> DisplayItems => Mode switch
-    {
-        CoverageMode.IdeasToQuestions => coverage
-            .OrderBy(c => c.IsCoveredQuestions)
-            .ThenByDescending(c => c.QuestionsOpen)
-            .ThenBy(c => c.Category.Name),
-
-        _ => coverage
-            .OrderBy(c => c.IsCoveredQuestions)
-            .ThenByDescending(c => c.QuestionsOpen)
-            .ThenBy(c => c.Category.Name)
-    };
+    private IEnumerable<Coverage> DisplayItems => coverage
+        .OrderBy(c => c.IsCoveredQuestions)
+        .ThenByDescending(c => c.QuestionsOpen)
+        .ThenBy(c => c.Category.Name);
 
     #endregion Private Properties
 
@@ -45,10 +52,28 @@ public partial class CoverageCard
 
     protected override async Task OnInitializedAsync()
     {
+        StateService.OnDataChanged += OnDataChanged;
+        await LoadAsync();
+    }
+
+    #endregion Protected Methods
+
+    #region Private Methods
+
+    private async Task LoadAsync()
+    {
         coverage = await QuizService.GetCoverageAsync();
 
         isLoading = false;
     }
 
-    #endregion Protected Methods
+    private void OnDataChanged() => _ = InvokeAsync(ReloadAsync);
+
+    private async Task ReloadAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    #endregion Private Methods
 }

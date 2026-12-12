@@ -1,0 +1,16 @@
+<a class="list-group-item list-group-item-action"
+   href="/questions/@Entry.Question.Id/edit?returnUrl=@Uri.EscapeDataString(ReturnUrl)">
+    <div class="d-flex align-items-start gap-2">
+        <CategoryBadge Name="@(Entry.Question.Category?.Name ?? "")"
+                       IsUnusable="@Entry.Question.IsUnusable"
+                       ColorHex="@(Entry.Question.Category?.ColorHex ?? "#aaaaaa")" />
+        <div style="flex: 1; min-width: 0;">
+            <div class="fw-semibold small">
+                @Entry.Question.Text
+                <MediaIcon MediaType="Entry.Question.MediaType" />
+            </div>
+            <div class="small text-muted">→ @Entry.Question.Answer</div>
+            <UsageLabel UsedInQuiz="@Entry.UsedInQuiz" IsUsed="@Entry.IsUsed" />
+        </div>
+    </div>
+</a>

@@ -1,7 +1,18 @@
-﻿// Select all text when focusing any input or textarea
+// Select all text when focusing any input or textarea
 document.addEventListener("focusin", function (e) {
     if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") {
         e.target.select();
+    }
+});
+
+// Ctrl+K (Cmd+K on macOS) jumps to the global search box.
+document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        const search = document.getElementById("global-search");
+        if (search) {
+            e.preventDefault();
+            search.focus();
+        }
     }
 });
 

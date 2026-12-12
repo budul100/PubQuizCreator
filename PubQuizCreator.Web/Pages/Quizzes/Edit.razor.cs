@@ -190,6 +190,7 @@ public partial class Edit
     {
         quiz = await QuizService.GetDetailAsync(Id);
         AppState.SetPageTitle(quiz?.Title ?? "Quiz");
+        AppState.NotifyDataChanged();
 
         if (quiz != null)
         {
@@ -309,6 +310,7 @@ public partial class Edit
 
         await QuizService.UpdateCompletedAsync(quiz.Id, !quiz.IsCompleted);
         quiz.IsCompleted = !quiz.IsCompleted;
+        AppState.NotifyDataChanged();
     }
 
     private void ToggleRound(Guid roundId)

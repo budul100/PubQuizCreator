@@ -25,7 +25,11 @@ public class StateService(IHttpClientFactory httpClientFactory, IConfiguration c
 
     #region Public Events
 
-    public event Action? OnChange;
+    // Coverage relevant data changed, or has to be re-read
+    public event Action? OnDataChanged;
+
+    // Title or Ollama status changed, a re-render is enough
+    public event Action? OnStatusChanged;
 
     #endregion Public Events
 
@@ -53,9 +57,15 @@ public class StateService(IHttpClientFactory httpClientFactory, IConfiguration c
 
     public bool QuestionsShowUsed { get; set; }
 
+    public bool QuizzesActiveOnly { get; set; }
+
     public HashSet<Guid> RoundsCollapsed { get; } = [];
 
     public HashSet<Guid> RoundsKnown { get; } = [];
+
+    public bool SearchOnlyUnused { get; set; }
+
+    public bool SearchOnlyUsable { get; set; }
 
     #endregion Public Properties
 
@@ -113,7 +123,7 @@ public class StateService(IHttpClientFactory httpClientFactory, IConfiguration c
 
         modelMissingReported = modelMissing;
 
-        // Notify only on a real change, since every notification refreshes the layout with database queries
+        // Notify only on a real change
         if (!wasChecked
             || wasOnline != OllamaOnline)
         {
@@ -126,16 +136,16 @@ public class StateService(IHttpClientFactory httpClientFactory, IConfiguration c
                 logger.LogWarning("Ollama is offline: {Reason}", reason);
             }
 
-            OnChange?.Invoke();
+            OnStatusChanged?.Invoke();
         }
     }
 
-    public void NotifyDataChanged() => OnChange?.Invoke();
+    public void NotifyDataChanged() => OnDataChanged?.Invoke();
 
     public void SetPageTitle(string title)
     {
         PageTitle = title;
-        OnChange?.Invoke();
+        OnStatusChanged?.Invoke();
     }
 
     #endregion Public Methods

@@ -1,4 +1,3 @@
-// DATEI: Pages\Quizzes\Index.razor.cs
 using PubQuizCreator.Core.Models;
 using PubQuizCreator.Web.Helpers;
 
@@ -8,13 +7,11 @@ public partial class Index
 {
     #region Private Fields
 
-    private const string newTitle = "New Quiz";
+    private const string NewTitle = "New Quiz";
 
-    private List<Quiz> active = [];
-    private List<Quiz> completed = [];
     private bool isLoading = true;
     private DateOnly newDate = DateOnly.FromDateTime(DateTime.Today);
-    private bool showCompleted = false;
+    private QuizSummary[] quizzes = [];
     private bool showCreate;
 
     #endregion Private Fields
@@ -33,22 +30,20 @@ public partial class Index
 
     private async Task CreateAsync()
     {
-        var quiz = await QuizService.CreateAsync(newTitle, newDate);
+        var quiz = await QuizService.CreateAsync(
+            title: NewTitle,
+            date: newDate);
+
         Nav.NavigateTo($"/quizzes/{quiz.Id}");
     }
 
-    private async Task DeleteAsync(Guid id)
+    private async Task DeleteAsync(QuizSummary quiz)
     {
-        var list = showCompleted
-            ? completed
-            : active;
-
-        var quiz = list.First(q => q.Id == id);
-
         var confirmed = await JS.ConfirmDeleteAsync(quiz.Title);
         if (!confirmed) return;
 
-        await QuizService.DeleteAsync(id);
+        await QuizService.DeleteAsync(quiz.Id);
+        StateService.NotifyDataChanged();
         await ReloadAsync();
     }
 
@@ -56,13 +51,10 @@ public partial class Index
     {
         isLoading = true;
 
-        active = await QuizService.GetActiveAsync();
-        completed = await QuizService.GetCompletedAsync();
+        quizzes = await QuizService.GetSummariesAsync(StateService.QuizzesActiveOnly);
 
         isLoading = false;
     }
-
-    private void SetView(bool completed) => showCompleted = completed;
 
     #endregion Private Methods
 }

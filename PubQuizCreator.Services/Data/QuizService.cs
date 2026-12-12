@@ -157,27 +157,17 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task<List<Quiz>> GetActiveAsync(CancellationToken ct = default)
+    public async Task<QuizSummary[]> GetSummariesAsync(bool activeOnly, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
-        return await db.Quizzes
-            .Include(q => q.Rounds).ThenInclude(r => r.Slots)
-            .Where(q => !q.IsCompleted)
-            .OrderBy(q => q.Date)
-            .AsSplitQuery()
-            .ToListAsync(ct);
-    }
+        var query = db.Quizzes
+            .Where(q => !activeOnly || !q.IsCompleted)
+            .OrderByDescending(q => q.Date);
 
-    public async Task<List<Quiz>> GetCompletedAsync(CancellationToken ct = default)
-    {
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
-
-        return await db.Quizzes
-            .Include(q => q.Rounds).ThenInclude(r => r.Slots)
-            .Where(q => q.IsCompleted)
-            .OrderByDescending(q => q.Date)
-            .AsSplitQuery().ToListAsync(ct);
+        return await query
+            .ToSummaries()
+            .ToArrayAsync(ct);
     }
 
     public async Task<List<Coverage>> GetCoverageAsync(CancellationToken ct = default)
@@ -251,15 +241,35 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
-        return await db.Quizzes
+        var quiz = await db.Quizzes
             .Include(q => q.Rounds.OrderBy(r => r.Position))
                 .ThenInclude(r => r.Slots.OrderBy(s => s.Position))
                     .ThenInclude(s => s.Category)
-            .Include(q => q.Rounds)
-                .ThenInclude(r => r.Slots)
-                    .ThenInclude(s => s.Question)
+            .AsNoTracking()
             .AsSplitQuery()
             .FirstOrDefaultAsync(q => q.Id == quizId, ct);
+
+        if (quiz == null) return null;
+
+        // Questions are loaded separately, since Include would also load their embeddings
+        var slots = quiz.Rounds
+            .SelectMany(r => r.Slots)
+            .Where(s => s.QuestionId != null).ToArray();
+        var ids = slots
+            .Select(s => s.QuestionId!.Value).ToArray();
+
+        var questions = await db.Questions
+            .Where(q => ids.Contains(q.Id))
+            .AsNoTracking()
+            .WithoutEmbedding()
+            .ToDictionaryAsync(q => q.Id, ct);
+
+        foreach (var slot in slots)
+        {
+            slot.Question = questions.GetValueOrDefault(slot.QuestionId!.Value);
+        }
+
+        return quiz;
     }
 
     public async Task<Quiz?> GetNextAsync(CancellationToken ct = default)
@@ -272,9 +282,6 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
             .Include(q => q.Rounds)
                 .ThenInclude(r => r.Slots)
                     .ThenInclude(s => s.Category)
-            .Include(q => q.Rounds)
-                .ThenInclude(r => r.Slots)
-                    .ThenInclude(s => s.Question)
             .Where(q => !q.IsCompleted
                 && q.Date >= today)
             .OrderByDescending(q => q.Rounds.Any(r => r.Slots.Any(s => s.QuestionId == null)))

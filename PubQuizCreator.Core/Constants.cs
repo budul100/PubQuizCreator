@@ -51,6 +51,17 @@ public static class Constants
     // Minimum length for meaningful vector search (at least x haracters in the question or answer)
     public const int SimilaritySearchLengthMin = 10;
 
+    // Number of hits per group on the search page, before "Show all" is used.
+    public const int SearchPreviewSize = 20;
+
+    // Upper limit of hits per group on the search page.
+    public const int SearchSizeMax = 500;
+
+    // Semantic search: maximum distance and number of hits. Queries are short, so this is wider than for duplicates.
+    public const double SemanticDistanceMax = 1.0;
+
+    public const int SemanticHitCount = 8;
+
     // Similarity thresholds for "very similar" — likely duplicate
     public const double SimilarityThresholdHigh = 0.55;
 
@@ -82,7 +93,7 @@ public static class Constants
     public const string TemplateSlideQuestion = "Question";
 
     // Maximum recommended character length for the short question text (used in presentation).
-    public const int TextShortWarnLength = 90;
+    public const int TextShortWarnLength = 100;
 
     #endregion Public Fields
 }

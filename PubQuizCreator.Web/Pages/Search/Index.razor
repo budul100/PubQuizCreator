@@ -1,0 +1,117 @@
+@page "/search"
+
+<PageTitle>Search</PageTitle>
+
+<PageHeader Title="Search" />
+
+<div class="d-flex gap-3 mb-3">
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="onlyUsable"
+               @bind="StateService.SearchOnlyUsable" @bind:after="SearchAsync" />
+        <label class="form-check-label small" for="onlyUsable">Only usable</label>
+    </div>
+    <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="onlyUnused"
+               @bind="StateService.SearchOnlyUnused" @bind:after="SearchAsync" />
+        <label class="form-check-label small" for="onlyUnused">Only unused</label>
+    </div>
+</div>
+
+@if (string.IsNullOrWhiteSpace(Query))
+{
+    <p class="text-muted">Type in the search box above to search questions, ideas and quizzes.</p>
+}
+else if (result == null)
+{
+    <LoadingSpinner Message="Searching…" />
+}
+else
+{
+    <h5 class="mt-3">Questions <span class="badge bg-secondary">@result.QuestionCount</span></h5>
+    <div class="list-group">
+        @foreach (var entry in result.Questions)
+        {
+            <QuestionHit @key="entry.Question.Id" Entry="entry" ReturnUrl="@ReturnUrl" />
+        }
+    </div>
+    @if (result.QuestionCount > result.Questions.Length && questionLimit < Constants.SearchSizeMax)
+    {
+        <button class="btn btn-link btn-sm" @onclick="ShowAllQuestionsAsync">Show all</button>
+    }
+
+    @if (related?.Length > 0)
+    {
+        <h5 class="mt-4">Related by meaning <span class="badge bg-secondary">@related.Length</span></h5>
+        <div class="list-group">
+            @foreach (var entry in related)
+            {
+                <QuestionHit @key="entry.Question.Id" Entry="entry" ReturnUrl="@ReturnUrl" />
+            }
+        </div>
+    }
+    else if (isSearchingRelated)
+    {
+        <p class="text-muted small mt-3">Searching related questions…</p>
+    }
+    else if (relatedFailed)
+    {
+        <p class="text-danger small mt-3">The semantic search failed. Details are in the server log.</p>
+    }
+
+    <h5 class="mt-4">Ideas <span class="badge bg-secondary">@result.IdeaCount</span></h5>
+    <div class="list-group">
+        @foreach (var idea in result.Ideas)
+        {
+            <div class="list-group-item d-flex align-items-center gap-2" @key="idea.Id">
+                <div style="flex: 1; min-width: 0;">
+                    @if (idea.Category != null)
+                    {
+                        <ColorBadge Name="@idea.Category.Name" ColorHex="@idea.Category.ColorHex" CssClass="me-2" />
+                    }
+                    @idea.Text
+                </div>
+                @if (idea.IsProcessed)
+                {
+                    <span class="badge bg-light text-secondary border">processed</span>
+                }
+                else
+                {
+                    <a class="btn btn-outline-primary btn-sm" href="/questions/new?ideaId=@idea.Id"
+                       title="Turn into question">
+                        <span class="oi oi-arrow-right" />
+                    </a>
+                }
+            </div>
+        }
+    </div>
+    @if (result.IdeaCount > result.Ideas.Length && ideaLimit < Constants.SearchSizeMax)
+    {
+        <button class="btn btn-link btn-sm" @onclick="ShowAllIdeasAsync">Show all</button>
+    }
+
+    <h5 class="mt-4">Quizzes <span class="badge bg-secondary">@result.QuizCount</span></h5>
+    <div class="list-group mb-4">
+        @foreach (var quiz in result.Quizzes)
+        {
+            <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+               href="/quizzes/@quiz.Id" @key="quiz.Id">
+                <span>
+                    <span class="fw-semibold">@quiz.Title</span>
+                    <small class="text-muted ms-2">@quiz.Date.ToString("dd.MM.yyyy")</small>
+                </span>
+                @if (quiz.IsCompleted)
+                {
+                    <span class="badge bg-success">Completed</span>
+                }
+                else
+                {
+                    <SlotBadge Open="quiz.OpenSlots" Total="quiz.TotalSlots" />
+                }
+            </a>
+        }
+    </div>
+    @if (result.QuizCount > result.Quizzes.Length && quizLimit < Constants.SearchSizeMax)
+    {
+        <button class="btn btn-link btn-sm" @onclick="ShowAllQuizzesAsync">Show all</button>
+    }
+}

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
+using PubQuizCreator.Core;
 using PubQuizCreator.Core.Models;
 
 namespace PubQuizCreator.Services.Content;
@@ -76,7 +77,7 @@ public class SettingsService(IConfiguration configuration)
             PrintFontSizeDefault = configuration.GetValue("Print:FontSizeDefault", 8f),
             PrintFontSizeHeader = configuration.GetValue("Print:FontSizeHeader", 11f),
             PptxTemplates = GetPptxTemplateNames().ToList(),
-            TextShortWarnLength = configuration.GetValue("Quiz:TextShortWarnLength", 100),
+            TextShortWarnLength = configuration.GetValue("Quiz:TextShortWarnLength", Constants.TextShortWarnLength),
             TitleFormat = configuration["Export:TitleFormat"] ?? "Question {position}"
         };
     }

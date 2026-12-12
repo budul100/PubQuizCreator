@@ -162,6 +162,15 @@ else
                             OnCancel="() => addSlotRound = null" />
                     }
 
+                    @if (!isLocked && r.Slots.Count == 0 && addSlotRound?.Id != r.Id)
+                    {
+                        <div class="list-group-item py-2">
+                            <button class="btn btn-outline-secondary btn-sm" @onclick="() => OpenAddSlot(r, 0)">
+                                + Slot
+                            </button>
+                        </div>
+                    }
+
                     @foreach (var slot in r.Slots.OrderBy(s => s.Position))
                     {
                         var s = slot;

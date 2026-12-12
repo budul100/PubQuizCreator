@@ -86,6 +86,7 @@ docker compose up -d
 
 | Area                | Description                                                                                                                                                  |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Search**          | Search across questions, ideas and quizzes (Ctrl+K), with semantic matches when Ollama is online.                                                            |
 | Question Management | Create, edit, and categorize questions with attachments (image, audio, video). Tracks usage history across quizzes and performs vector-based duplicate detection. |
 | Idea Inbox          | Quick-capture brainstorming ideas (with optional media) before converting them into fully formulated quiz questions.                                          |
 | Quiz Planning       | Assemble quizzes by rounds and slots. Support for round templates, category coverage insights, and drag-and-drop ordering.                                    |

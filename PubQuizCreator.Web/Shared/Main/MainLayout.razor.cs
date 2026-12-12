@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using PubQuizCreator.Core;
 using PubQuizCreator.Services.Data;
 
@@ -9,6 +11,7 @@ public partial class MainLayout
 
     private readonly CancellationTokenSource cts = new();
 
+    private string currentPath = "";
     private int missingQuestions;
     private PeriodicTimer? timer;
 
@@ -16,9 +19,11 @@ public partial class MainLayout
 
     #region Public Methods
 
-    public void     Dispose()
+    public void Dispose()
     {
-        StateService.OnChange -= OnStateChanged;
+        Nav.LocationChanged -= OnLocationChanged;
+        StateService.OnDataChanged -= OnDataChanged;
+        StateService.OnStatusChanged -= OnStatusChanged;
 
         cts.Cancel();
         cts.Dispose();
@@ -43,7 +48,11 @@ public partial class MainLayout
 
     protected override async Task OnInitializedAsync()
     {
-        StateService.OnChange += OnStateChanged;
+        currentPath = GetPath();
+
+        Nav.LocationChanged += OnLocationChanged;
+        StateService.OnDataChanged += OnDataChanged;
+        StateService.OnStatusChanged += OnStatusChanged;
 
         // The first check runs before the first render, so every component starts with the real status
         await StateService.CheckOllamaAsync(cts.Token);
@@ -54,7 +63,21 @@ public partial class MainLayout
 
     #region Private Methods
 
-    private void OnStateChanged() => InvokeAsync(async () => { await RefreshDeficitAsync(); StateHasChanged(); });
+    private string GetPath() => new Uri(Nav.Uri).AbsolutePath;
+
+    private void OnDataChanged() => _ = InvokeAsync(RefreshAndRenderAsync);
+
+    // Query changes (e.g. while typing in the search box) do not reload the coverage
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        var path = GetPath();
+        if (path == currentPath) return;
+
+        currentPath = path;
+        OnDataChanged();
+    }
+
+    private void OnStatusChanged() => _ = InvokeAsync(StateHasChanged);
 
     private async Task PollOllamaAsync()
     {
@@ -69,6 +92,12 @@ public partial class MainLayout
         {
             // Expected on circuit teardown, swallow cleanly
         }
+    }
+
+    private async Task RefreshAndRenderAsync()
+    {
+        await RefreshDeficitAsync();
+        StateHasChanged();
     }
 
     private async Task RefreshDeficitAsync()

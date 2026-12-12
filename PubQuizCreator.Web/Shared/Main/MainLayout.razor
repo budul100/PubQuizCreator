@@ -1,7 +1,8 @@
-﻿@using PubQuizCreator.Services.App
+@using PubQuizCreator.Services.App
 @inherits LayoutComponentBase
 @inject QuizService QuizService
 @inject StateService StateService
+@inject NavigationManager Nav
 @implements IDisposable
 
 <div class="page">
@@ -12,9 +13,10 @@
     </div>
 
     <main>
-        <div class="top-row px-4 d-flex justify-content-between align-items-center">
-            <span class="fw-semibold text-secondary">@StateService.PageTitle</span>
-            <div class="d-flex gap-2 align-items-center">
+        <div class="top-row px-4 d-flex justify-content-between align-items-center gap-3">
+            <span class="page-title fw-semibold text-secondary text-truncate">@StateService.PageTitle</span>
+            <GlobalSearch />
+            <div class="status-badges d-flex gap-2 align-items-center flex-shrink-0">
                 @if (missingQuestions > 0)
                 {
                     <span class="badge bg-warning text-dark">@missingQuestions missing questions</span>
@@ -34,4 +36,3 @@
         </article>
     </main>
 </div>
-

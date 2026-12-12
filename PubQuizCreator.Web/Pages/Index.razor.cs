@@ -42,7 +42,6 @@ public partial class Index
         ideasUnassigned = ideas.FirstOrDefault(t => t.Category == null)?.Count ?? 0;
 
         questions = await QuestionService.GetTalliesOpenAsync();
-        //questionsTotal = await QuestionService.GetTalliesTotalAsync();
         nextQuiz = await QuizService.GetNextAsync();
 
         if (nextQuiz != default)

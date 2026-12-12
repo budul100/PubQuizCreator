@@ -146,23 +146,9 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
             query = query.Where(q => q.CategoryId == categoryId);
         }
 
-        // Projection leaves out the embedding vector (about 4 KB per row), which listings never need
         return await query
             .OrderByDescending(q => q.CreatedAt)
-            .Select(q => new Question
-            {
-                AllowReuse = q.AllowReuse,
-                Answer = q.Answer,
-                Category = q.Category,
-                CategoryId = q.CategoryId,
-                CreatedAt = q.CreatedAt,
-                Description = q.Description,
-                Id = q.Id,
-                IsUnusable = q.IsUnusable,
-                MediaFile = q.MediaFile,
-                MediaType = q.MediaType,
-                Text = q.Text
-            })
+            .WithoutEmbedding()
             .AsNoTracking().ToListAsync(ct);
     }
 
@@ -183,7 +169,6 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         var query = db.Questions
-            .Include(q => q.Category)
             .AsNoTracking();
 
         // --- Filter ---
@@ -198,13 +183,12 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
 
         if (!showUsed && filterMode != CategoryFilter.Unusable)
         {
-            query = query.Where(q => q.AllowReuse
-                || !db.RoundSlots.Any(s => s.QuestionId == q.Id && s.Round.Quiz.IsCompleted));
+            query = query.WhereUnused(db.RoundSlots);
         }
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var pattern = $"%{EscapeLike(search)}%";
+            var pattern = LikePattern.Contains(search);
 
             query = query.Where(q => EF.Functions.ILike(q.Text, pattern)
                 || EF.Functions.ILike(q.Description, pattern)
@@ -232,40 +216,15 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
         var questions = await sorted
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ToListAsync(ct);
+            .WithoutEmbedding().ToArrayAsync(ct);
 
         // --- Usage info only for this page ---
-        var ids = questions.Select(q => q.Id).ToHashSet();
+        var entries = await QuestionEntries.CreateAsync(
+            db: db,
+            questions: questions,
+            ct: ct);
 
-        var slots = await db.RoundSlots
-            .Where(s => s.QuestionId != null && ids.Contains(s.QuestionId!.Value))
-            .Include(s => s.Round).ThenInclude(r => r.Quiz)
-            .Select(s => new { s.QuestionId, s.Round.Quiz.Title, s.Round.Quiz.Date, s.Round.Quiz.IsCompleted })
-            .ToListAsync(ct);
-
-        var usageMap = slots
-            .GroupBy(s => s.QuestionId!.Value)
-            .ToDictionary(
-                g => g.Key,
-                g => new Usage(
-                    QuizInfo: string.Join(", ", g.Select(s => $"{s.Title} ({s.Date:dd.MM.yyyy})").Distinct()),
-                    LastUsedDate: g.Max(s => s.Date),
-                    IsCompleted: g.Any(s => s.IsCompleted)));
-
-        var rows = questions.Select(q =>
-        {
-            var usage = usageMap.GetValueOrDefault(q.Id);
-
-            return new QuestionEntry
-            {
-                IsUsed = usage?.IsCompleted ?? false,
-                Question = q,
-                LastUsedDate = usage?.LastUsedDate,
-                UsedInQuiz = usage?.QuizInfo
-            };
-        }).ToList();
-
-        return (rows, total);
+        return (entries.ToList(), total);
     }
 
     public async Task<List<Tally>> GetTalliesOpenAsync(CancellationToken ct = default)
@@ -282,39 +241,6 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
             .Where(q => !q.Category!.IsHidden)
             .GroupBy(q => q.CategoryId)
             .Select(g => new { CategoryId = g.Key, Count = g.Count() })
-            .ToListAsync(ct);
-
-        var map = relevants.ToDictionary(
-            x => x.CategoryId!.Value,
-            x => x.Count);
-
-        return categories
-            .Select(c => new Tally(
-                category: c,
-                count: map.GetValueOrDefault(c.Id, 0)))
-            .OrderByDescending(t => t.Count)
-            .ThenBy(t => t.Category?.Name).ToList();
-    }
-
-    public async Task<List<Tally>> GetTalliesTotalAsync(CancellationToken ct = default)
-    {
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
-
-        var categories = await db.Categories
-            .Where(c => !c.IsHidden)
-            .OrderBy(c => c.Name)
-            .ToListAsync(ct);
-
-        var relevants = await db.Questions
-            .Where(q => !q.IsUnusable
-                && q.CategoryId.HasValue
-                && !q.Category!.IsHidden)
-            .GroupBy(q => q.CategoryId)
-            .Select(g => new
-            {
-                CategoryId = g.Key,
-                Count = g.Count()
-            })
             .ToListAsync(ct);
 
         var map = relevants.ToDictionary(
@@ -385,15 +311,6 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
     #endregion Public Methods
 
     #region Private Methods
-
-    private static string EscapeLike(string value)
-    {
-        // Backslash is the default escape character of PostgreSQL LIKE and ILIKE
-        return value
-            .Replace("\\", "\\\\")
-            .Replace("%", "\\%")
-            .Replace("_", "\\_");
-    }
 
     private async Task<Vector?> TryGetVectorAsync(string text, CancellationToken ct)
     {
