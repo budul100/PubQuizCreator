@@ -1,9 +1,11 @@
 <a class="list-group-item list-group-item-action"
    href="/questions/@Entry.Question.Id/edit?returnUrl=@Uri.EscapeDataString(ReturnUrl)">
-    <div class="d-flex align-items-start gap-2">
-        <CategoryBadge Name="@(Entry.Question.Category?.Name ?? "")"
-                       IsUnusable="@Entry.Question.IsUnusable"
-                       ColorHex="@(Entry.Question.Category?.ColorHex ?? "#aaaaaa")" />
+    <div class="d-flex flex-column flex-sm-row align-items-start gap-2">
+        <div class="category-column">
+            <CategoryBadge Name="@(Entry.Question.Category?.Name ?? "")"
+                           IsUnusable="@Entry.Question.IsUnusable"
+                           ColorHex="@(Entry.Question.Category?.ColorHex ?? "#aaaaaa")" />
+        </div>
         <div style="flex: 1; min-width: 0;">
             <div class="fw-semibold small">
                 @Entry.Question.Text

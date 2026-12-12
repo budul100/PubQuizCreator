@@ -62,3 +62,17 @@ a, .btn-link {
     .blazor-error-boundary::after {
         content: "An error has occurred."
     }
+
+/* Category tags in result lists: one column of equal width, so all texts start at the same position.
+   Only from 576px on; on phones the tag stays above the text. */
+@media (min-width: 576px) {
+    .category-column {
+        flex: 0 0 140px;
+    }
+
+    /* The tag fills the column and wraps long category names */
+    .category-column > .badge {
+        display: block;
+        white-space: normal;
+    }
+}

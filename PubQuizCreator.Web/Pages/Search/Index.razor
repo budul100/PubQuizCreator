@@ -63,12 +63,14 @@ else
         @foreach (var idea in result.Ideas)
         {
             <div class="list-group-item d-flex align-items-center gap-2" @key="idea.Id">
-                <div style="flex: 1; min-width: 0;">
-                    @if (idea.Category != null)
-                    {
-                        <ColorBadge Name="@idea.Category.Name" ColorHex="@idea.Category.ColorHex" CssClass="me-2" />
-                    }
-                    @idea.Text
+                <div class="d-flex flex-column flex-sm-row align-items-start gap-2" style="flex: 1; min-width: 0;">
+                    <div class="category-column">
+                        @if (idea.Category != null)
+                        {
+                            <ColorBadge Name="@idea.Category.Name" ColorHex="@idea.Category.ColorHex" />
+                        }
+                    </div>
+                    <div>@idea.Text</div>
                 </div>
                 @if (idea.IsProcessed)
                 {
