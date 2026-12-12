@@ -154,6 +154,22 @@ public partial class Edit
         ideaText = idea.Text;
     }
 
+    // Marks the source idea as processed first, so its reference no longer keeps a replaced file alive
+    private async Task CompleteMediaAsync()
+    {
+        if (IdeaId.NullIfEmpty() is { } ideaId)
+        {
+            await IdeaService.SetProcessedAsync(ideaId);
+        }
+
+        if (originalMediaFile != question.MediaFile)
+        {
+            await MediaCleanupService.DeleteOrphanedAsync(originalMediaFile);
+        }
+
+        originalMediaFile = question.MediaFile;
+    }
+
     private async Task DeleteAndGoBackAsync()
     {
         var confirmed = await JS.ConfirmDeleteAsync(question.Text);
@@ -300,22 +316,6 @@ public partial class Edit
             copiedToClipboard = false;
             InvokeAsync(StateHasChanged);
         });
-    }
-
-    // Marks the source idea as processed first, so its reference no longer keeps a replaced file alive
-    private async Task CompleteMediaAsync()
-    {
-        if (IdeaId.NullIfEmpty() is { } ideaId)
-        {
-            await IdeaService.SetProcessedAsync(ideaId);
-        }
-
-        if (originalMediaFile != question.MediaFile)
-        {
-            await MediaCleanupService.DeleteOrphanedAsync(originalMediaFile);
-        }
-
-        originalMediaFile = question.MediaFile;
     }
 
     private async Task PersistAsync()

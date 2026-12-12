@@ -170,19 +170,6 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task<QuizSummary[]> GetSummariesAsync(bool activeOnly, CancellationToken ct = default)
-    {
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
-
-        var query = db.Quizzes
-            .Where(q => !activeOnly || !q.IsCompleted)
-            .OrderByDescending(q => q.Date);
-
-        return await query
-            .ToSummaries()
-            .ToArrayAsync(ct);
-    }
-
     public async Task<Coverage[]> GetCoverageAsync(CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -306,6 +293,19 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
             .ThenBy(q => q.Date)
             .AsSplitQuery()
             .FirstOrDefaultAsync(ct);
+    }
+
+    public async Task<QuizSummary[]> GetSummariesAsync(bool activeOnly, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+
+        var query = db.Quizzes
+            .Where(q => !activeOnly || !q.IsCompleted)
+            .OrderByDescending(q => q.Date);
+
+        return await query
+            .ToSummaries()
+            .ToArrayAsync(ct);
     }
 
     public async Task<bool> RemoveRoundAsync(Guid roundId, CancellationToken ct = default)

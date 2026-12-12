@@ -9,12 +9,13 @@ public partial class Edit
 {
     #region Private Fields
 
+    private readonly HashSet<Guid> deselectedRoundIds = [];
+
     private int addSlotAfterPosition;
     private Guid? addSlotCategoryId;
     private Round? addSlotRound;
     private string[] availableTemplates = [];
     private Category[] categories = [];
-    private readonly HashSet<Guid> deselectedRoundIds = [];
     private Guid dragFromRound;
     private Guid dragFromSlot;
     private Guid dragFromSlotRound;
@@ -65,30 +66,6 @@ public partial class Edit
     #endregion Protected Methods
 
     #region Private Methods
-
-    // A new drag always clears the other kind, so a cancelled drag never takes effect later
-    private void StartRoundDrag(Guid roundId)
-    {
-        if (IsLocked)
-        {
-            return;
-        }
-
-        dragFromRound = roundId;
-        dragFromSlot = Guid.Empty;
-    }
-
-    private void StartSlotDrag(Guid roundId, Guid slotId)
-    {
-        if (IsLocked)
-        {
-            return;
-        }
-
-        dragFromRound = Guid.Empty;
-        dragFromSlot = slotId;
-        dragFromSlotRound = roundId;
-    }
 
     private async Task AddEmptyRoundAsync()
     {
@@ -358,6 +335,30 @@ public partial class Edit
     {
         searchText = text;
         ApplyFilter();
+    }
+
+    // A new drag always clears the other kind, so a cancelled drag never takes effect later
+    private void StartRoundDrag(Guid roundId)
+    {
+        if (IsLocked)
+        {
+            return;
+        }
+
+        dragFromRound = roundId;
+        dragFromSlot = Guid.Empty;
+    }
+
+    private void StartSlotDrag(Guid roundId, Guid slotId)
+    {
+        if (IsLocked)
+        {
+            return;
+        }
+
+        dragFromRound = Guid.Empty;
+        dragFromSlot = slotId;
+        dragFromSlotRound = roundId;
     }
 
     private void ToggleAllCollapsed()

@@ -48,9 +48,6 @@ public static class Constants
     // Number of elements shown in list views.
     public const int PageSizePicker = 20;
 
-    // Minimum length for meaningful vector search (at least x haracters in the question or answer)
-    public const int SimilaritySearchLengthMin = 10;
-
     // Number of hits per group on the search page, before "Show all" is used.
     public const int SearchPreviewSize = 20;
 
@@ -61,6 +58,9 @@ public static class Constants
     public const double SemanticDistanceMax = 1.0;
 
     public const int SemanticHitCount = 8;
+
+    // Minimum length for meaningful vector search (at least x haracters in the question or answer)
+    public const int SimilaritySearchLengthMin = 10;
 
     // Similarity thresholds for "very similar" — likely duplicate
     public const double SimilarityThresholdHigh = 0.55;

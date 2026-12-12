@@ -17,8 +17,8 @@ public partial class New
     private bool isTimeSensitive;
     private MediaType mediaType = MediaType.None;
     private IBrowserFile? pendingFile;
-    private string? saveError;
     private bool saved;
+    private string? saveError;
     private bool saving;
     private string text = "";
     private int uploadKey;

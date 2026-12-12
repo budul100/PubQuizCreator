@@ -16,26 +16,15 @@ public partial class CoverageCard
 
     #endregion Private Fields
 
-    #region Public Methods
-
-    public void Dispose()
-    {
-        StateService.OnDataChanged -= OnDataChanged;
-
-        GC.SuppressFinalize(this);
-    }
-
-    #endregion Public Methods
-
     #region Public Properties
-
-    [Inject] public StateService StateService { get; set; } = null!;
 
     [Parameter] public CoverageMode Mode { get; set; } = CoverageMode.QuestionsToSlots;
 
     [Parameter] public bool NavigateToQuestions { get; set; } = false;
 
     [Parameter] public EventCallback<Guid> OnCategorySelected { get; set; }
+
+    [Inject] public StateService StateService { get; set; } = null!;
 
     #endregion Public Properties
 
@@ -47,6 +36,17 @@ public partial class CoverageCard
         .ThenBy(c => c.Category.Name);
 
     #endregion Private Properties
+
+    #region Public Methods
+
+    public void Dispose()
+    {
+        StateService.OnDataChanged -= OnDataChanged;
+
+        GC.SuppressFinalize(this);
+    }
+
+    #endregion Public Methods
 
     #region Protected Methods
 
