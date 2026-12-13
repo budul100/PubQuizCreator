@@ -1,33 +1,34 @@
 <#
 .SYNOPSIS
-    Restores a server backup (plain-SQL pg_dump, .sql.gz) into the local PostgreSQL
-    Windows service for development. Optionally restores the matching media archive.
+    Restores a downloaded server backup into the local development database of
+    docker-compose.dev.yml. Optionally restores the matching media archive.
 
 .DESCRIPTION
-    - Lists available backups from the locally synced HiDrive folder (newest first)
+    - Takes the backup files as arguments (drag and drop onto Database-Restore.bat)
+      or asks for their paths
     - Checks dump integrity and required extensions BEFORE touching the local database
-    - Drops and recreates the local database, creates or updates the login role
-    - Restores the dump as superuser, so extensions and ownership work as on the server
-    - Optionally replaces the local media folder with the matching media backup
+    - Drops and recreates the local database
+    - Ignores the owners and grants of the dump, everything belongs to the local user
+    - Copies the media files into the local media folder, existing files stay
 
-.PARAMETER BackupFile
-    Path to a specific .sql.gz or .sql file. Skips the selection menu.
+.PARAMETER Files
+    Database backup (.sql.gz or .sql) and optionally the media archive (.tar.gz), in any order.
 
 .PARAMETER SkipMedia
-    Do not restore media, even if a matching media backup exists.
+    Do not restore media.
 
 .PARAMETER Force
     Skip the confirmation prompt.
 
 .EXAMPLE
-    .\Database-Restore_PubQuizCreator.ps1
+    .\Database-Restore.bat
 
 .EXAMPLE
-    .\Database-Restore_PubQuizCreator.ps1 -BackupFile D:\Temp\pubquizcreator_20260928_030000.sql.gz -SkipMedia -Force
+    .\Database-Restore.bat D:\Temp\pubquizcreator_20261213_030000.sql.gz D:\Temp\pubquizcreator-media_20261213_030000.tar.gz
 #>
 [CmdletBinding()]
 param(
-    [string] $BackupFile,
+    [Parameter(ValueFromRemainingArguments)] [string[]] $Files,
     [switch] $SkipMedia,
     [switch] $Force
 )
@@ -39,21 +40,17 @@ param(
 # Must match the file prefix used by the server backup script
 $AppName = 'pubquizcreator'
 
-# Local database; name and owner must match the server, because the dump contains OWNER TO statements
+# Local database of docker-compose.dev.yml, the user is the superuser there
 $DbName     = 'pubquizcreator'
 $DbUser     = 'pubquizcreator'
-$DbPassword = 'pubquizcreator'
+$DbPassword = 'dev'
+$DbHost     = 'localhost'
+$DbPort     = 5433
 
-$DbHost    = 'localhost'
-$DbPort    = 5432
-$SuperUser = 'postgres'
+# Media folder of the local app. Empty: read Media:StoragePath from the user secrets of the web project
+$MediaDir = ''
 
-# Locally synced HiDrive folder (%HiDrive% points to the HiDrive user root)
-$BackupDir = "$env:HiDrive\Backups\pubquizcreator"
-
-# Parent directory of the local 'media' folder; the archive contains 'media/' as top-level folder.
-# Set to $null for apps without media backup.
-$MediaParentDir = 'C:\path\to\PubQuizCreator'
+$WebProject = Join-Path (Split-Path $PSScriptRoot -Parent) 'PubQuizCreator.Web'
 
 # Optional explicit path to psql.exe; otherwise PATH and Program Files are searched
 $PsqlPath = $null
@@ -90,7 +87,7 @@ function Invoke-Psql {
     )
 
     # -X: ignore psqlrc, -q: suppress command tags, ON_ERROR_STOP: abort on first error
-    & $script:Psql -X -q -h $DbHost -p $DbPort -U $SuperUser -d $Database -v ON_ERROR_STOP=1 @Arguments
+    & $script:Psql -X -q -h $DbHost -p $DbPort -U $DbUser -d $Database -v ON_ERROR_STOP=1 @Arguments
     if ($LASTEXITCODE -ne 0) { throw "psql failed with exit code $LASTEXITCODE." }
 }
 
@@ -112,35 +109,29 @@ function Expand-GzipFile {
     finally { $inStream.Dispose() }
 }
 
-function Select-Backup {
+function Remove-Ownership {
     param(
-        [Parameter(Mandatory)] [string] $Directory,
-        [Parameter(Mandatory)] [string] $Filter
+        [Parameter(Mandatory)] [string] $Source,
+        [Parameter(Mandatory)] [string] $Destination
     )
 
-    if (-not (Test-Path $Directory)) { throw "Backup directory not found: $Directory" }
+    # Server roles do not have to exist locally
+    $pattern = [regex] '^(ALTER .+ OWNER TO [^;]+;|GRANT .+ TO [^;]+;|REVOKE .+ FROM [^;]+;|ALTER DEFAULT PRIVILEGES .+;)$'
+    $encoding = New-Object System.Text.UTF8Encoding($false)
 
-    # Timestamps in file names sort lexicographically, newest first
-    $files = @(Get-ChildItem -Path $Directory -Filter $Filter -File | Sort-Object Name -Descending)
-    if ($files.Count -eq 0) { throw "No backups matching '$Filter' found in '$Directory'." }
+    $reader = New-Object System.IO.StreamReader($Source, $encoding)
+    try {
+        $writer = New-Object System.IO.StreamWriter($Destination, $false, $encoding)
+        try {
+            $writer.NewLine = "`n"
 
-    Write-Host ''
-    Write-Host 'Available DB backups:'
-    for ($i = 0; $i -lt $files.Count; $i++) {
-        Write-Host ('{0,4}  {1}  ({2:N1} MB)' -f ($i + 1), $files[$i].Name, ($files[$i].Length / 1MB))
-    }
-    Write-Host ''
-
-    while ($true) {
-        $choice = Read-Host 'Select backup [1]'
-        if ([string]::IsNullOrWhiteSpace($choice)) { return $files[0].FullName }
-
-        $index = 0
-        if ([int]::TryParse($choice, [ref] $index) -and $index -ge 1 -and $index -le $files.Count) {
-            return $files[$index - 1].FullName
+            while ($null -ne ($line = $reader.ReadLine())) {
+                if (-not $pattern.IsMatch($line)) { $writer.WriteLine($line) }
+            }
         }
-        Write-Host "Please enter a number between 1 and $($files.Count)."
+        finally { $writer.Dispose() }
     }
+    finally { $reader.Dispose() }
 }
 
 function Get-RequiredExtensions {
@@ -151,15 +142,36 @@ function Get-RequiredExtensions {
         Sort-Object -Unique
 }
 
+function Read-FilePath {
+    param([Parameter(Mandatory)] [string] $Prompt)
+
+    # Explorer copies paths with surrounding quotes
+    return (Read-Host $Prompt).Trim().Trim('"')
+}
+
+function Get-MediaDir {
+    if ($MediaDir) { return $MediaDir }
+
+    $line = dotnet user-secrets list --project $WebProject |
+        Where-Object { $_ -like 'Media:StoragePath = *' } |
+        Select-Object -First 1
+
+    if (-not $line) { return $null }
+
+    $path = ($line -split ' = ', 2)[1]
+
+    # A relative path starts at the web project, the content root of the app
+    if (-not [System.IO.Path]::IsPathRooted($path)) { $path = Join-Path $WebProject $path }
+
+    return $path
+}
+
 function Restore-Media {
     param(
         [Parameter(Mandatory)] [string] $Archive,
-        [Parameter(Mandatory)] [string] $ParentDir
+        [Parameter(Mandatory)] [string] $TargetDir
     )
 
-    if (-not (Test-Path $ParentDir)) { throw "Media parent directory not found: $ParentDir" }
-
-    # Extract into a temp folder first, so a broken archive does not destroy the current media folder
     $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("{0}_media_{1}" -f $AppName, [guid]::NewGuid())
     New-Item -ItemType Directory -Path $tempDir | Out-Null
 
@@ -170,9 +182,9 @@ function Restore-Media {
         $extracted = Join-Path $tempDir 'media'
         if (-not (Test-Path $extracted)) { throw "Archive does not contain a top-level 'media' folder." }
 
-        $target = Join-Path $ParentDir 'media'
-        if (Test-Path $target) { Remove-Item $target -Recurse -Force }
-        Move-Item $extracted $target
+        # Copy instead of replacing the folder: a wrong target path never deletes anything
+        New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
+        Copy-Item -Path (Join-Path $extracted '*') -Destination $TargetDir -Recurse -Force
     }
     finally {
         if (Test-Path $tempDir) { Remove-Item $tempDir -Recurse -Force }
@@ -181,40 +193,67 @@ function Restore-Media {
 
 # --- Resolve input files ----------------------------------------------------
 
-if (-not $env:HiDrive -and -not $BackupFile) {
-    throw 'Environment variable HiDrive is not set. Pass -BackupFile explicitly.'
+$dbFile = $null
+$mediaFile = $null
+$isInteractive = -not $Files
+
+if ($isInteractive) {
+    $Files = @(Read-FilePath -Prompt 'Path of the database backup (.sql.gz)')
 }
 
-$dbFile = if ($BackupFile) { (Resolve-Path $BackupFile).Path } else { Select-Backup -Directory $BackupDir -Filter "${AppName}_*.sql.gz" }
+foreach ($file in $Files) {
+    if (-not $file -or -not (Test-Path -LiteralPath $file)) { throw "File not found: '$file'" }
 
-# Find media archive with the same timestamp as the DB backup
-$mediaFile = $null
-if ($MediaParentDir -and -not $SkipMedia) {
-    $fileName = Split-Path $dbFile -Leaf
-    if ($fileName -match "^${AppName}_(\d{8}_\d{6})\.sql(\.gz)?$") {
-        $candidate = Join-Path (Split-Path $dbFile -Parent) ("{0}-media_{1}.tar.gz" -f $AppName, $Matches[1])
-        if (Test-Path $candidate) {
-            $answer = Read-Host "Also restore media from $(Split-Path $candidate -Leaf)? (Y/n)"
-            if ($answer -notin @('n', 'N', 'no')) { $mediaFile = $candidate }
-        }
-        else {
-            Write-Warning "No matching media backup found ($(Split-Path $candidate -Leaf)). Restoring DB only."
-        }
+    $path = (Resolve-Path -LiteralPath $file).Path
+
+    if ($path -like '*.tar.gz') { $mediaFile = $path }
+    elseif ($path -like '*.sql.gz' -or $path -like '*.sql') { $dbFile = $path }
+    else { throw "Unknown file type: $path" }
+}
+
+if (-not $dbFile) { throw 'No database backup (.sql.gz or .sql) given.' }
+
+# The media archive carries the same timestamp as the database backup
+if (-not $mediaFile -and -not $SkipMedia -and (Split-Path $dbFile -Leaf) -match "^${AppName}_(\d{8}_\d{6})\.sql(\.gz)?$") {
+    $candidate = Join-Path (Split-Path $dbFile -Parent) ("{0}-media_{1}.tar.gz" -f $AppName, $Matches[1])
+
+    if (Test-Path -LiteralPath $candidate) {
+        $answer = Read-Host "Also restore media from $(Split-Path $candidate -Leaf)? (Y/n)"
+        if ($answer -notin @('n', 'N', 'no')) { $mediaFile = $candidate }
+    }
+}
+
+if (-not $mediaFile -and -not $SkipMedia -and $isInteractive) {
+    $entered = Read-FilePath -Prompt 'Path of the media archive (.tar.gz), empty to skip'
+
+    if ($entered) {
+        if (-not (Test-Path -LiteralPath $entered)) { throw "File not found: '$entered'" }
+        $mediaFile = (Resolve-Path -LiteralPath $entered).Path
+    }
+}
+
+if ($SkipMedia) { $mediaFile = $null }
+
+# Resolved before the database is touched, so a missing setting is reported early
+$mediaTarget = $null
+if ($mediaFile) {
+    $mediaTarget = Get-MediaDir
+
+    if (-not $mediaTarget) {
+        throw "Media folder unknown. Set `$MediaDir in the script or the user secret 'Media:StoragePath'."
     }
 }
 
 $script:Psql = Resolve-Psql
 $previousPgPassword = $env:PGPASSWORD
 $tempSqlFile = $null
+$filteredSqlFile = $null
 
 try {
     Write-Host ''
     Write-Host "Using $(& $script:Psql --version)"
 
-    if (-not $env:PGPASSWORD) {
-        $secure = Read-Host "Password for PostgreSQL superuser '$SuperUser'" -AsSecureString
-        $env:PGPASSWORD = (New-Object System.Net.NetworkCredential('', $secure)).Password
-    }
+    $env:PGPASSWORD = $DbPassword
 
     # --- Prepare and validate dump (nothing is changed locally yet) ---------
 
@@ -228,7 +267,7 @@ try {
         $sqlFile = $dbFile
     }
 
-    $tail = Get-Content -Path $sqlFile -Tail 5
+    $tail = Get-Content -Path $sqlFile -Tail 10
     if (-not ($tail -match 'PostgreSQL database dump complete')) {
         throw 'Dump file looks incomplete (end marker missing).'
     }
@@ -251,7 +290,7 @@ try {
         if ($mediaFile) { Write-Host "Media backup: $(Split-Path $mediaFile -Leaf)" }
         Write-Host ''
         Write-Host "WARNING: Database '$DbName' on ${DbHost}:$DbPort will be DROPPED and recreated."
-        if ($mediaFile) { Write-Host "         Media folder '$(Join-Path $MediaParentDir 'media')' will be REPLACED." }
+        if ($mediaFile) { Write-Host "         Media files are copied to '$mediaTarget'." }
 
         $answer = Read-Host 'Continue? (y/N)'
         if ($answer -notin @('y', 'Y', 'yes')) {
@@ -262,23 +301,17 @@ try {
 
     # --- Restore database -------------------------------------------------------
 
+    $filteredSqlFile = Join-Path ([System.IO.Path]::GetTempPath()) ("{0}_{1}.sql" -f $AppName, [guid]::NewGuid())
+    Remove-Ownership -Source $sqlFile -Destination $filteredSqlFile
+
     Write-Host "=== Dropping database '$DbName' (if exists) ==="
     Invoke-Psql -Database 'postgres' -Arguments @('-c', "DROP DATABASE IF EXISTS $DbName WITH (FORCE);")
 
-    Write-Host "=== Creating or updating role '$DbUser' ==="
-    $escapedPassword = $DbPassword -replace "'", "''"
-    $roleSql = "DO `$`$ BEGIN " +
-        "IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '$DbUser') THEN " +
-        "CREATE ROLE $DbUser LOGIN PASSWORD '$escapedPassword'; " +
-        "ELSE ALTER ROLE $DbUser LOGIN PASSWORD '$escapedPassword'; " +
-        "END IF; END `$`$;"
-    Invoke-Psql -Database 'postgres' -Arguments @('-c', $roleSql)
-
     Write-Host "=== Creating database '$DbName' ==="
-    Invoke-Psql -Database 'postgres' -Arguments @('-c', "CREATE DATABASE $DbName OWNER $DbUser;")
+    Invoke-Psql -Database 'postgres' -Arguments @('-c', "CREATE DATABASE $DbName;")
 
     Write-Host '=== Restoring dump ==='
-    Invoke-Psql -Database $DbName -Arguments @('-f', $sqlFile)
+    Invoke-Psql -Database $DbName -Arguments @('-f', $filteredSqlFile)
 
     $tableCount = Invoke-Psql -Database $DbName -Arguments @(
         '-t', '-A', '-c', "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';")
@@ -288,15 +321,16 @@ try {
 
     if ($mediaFile) {
         Write-Host '=== Restoring media ==='
-        Restore-Media -Archive $mediaFile -ParentDir $MediaParentDir
+        Restore-Media -Archive $mediaFile -TargetDir $mediaTarget
     }
 
     Write-Host ''
     Write-Host "=== Done: $(Split-Path $dbFile -Leaf) ==="
     Write-Host "Connection string: Host=$DbHost;Port=$DbPort;Database=$DbName;Username=$DbUser;Password=$DbPassword"
-    Write-Host 'Note: run "dotnet ef database update" to verify the migration state.'
 }
 finally {
-    if ($tempSqlFile -and (Test-Path $tempSqlFile)) { Remove-Item $tempSqlFile -Force }
+    foreach ($temp in @($tempSqlFile, $filteredSqlFile)) {
+        if ($temp -and (Test-Path $temp)) { Remove-Item $temp -Force }
+    }
     $env:PGPASSWORD = $previousPgPassword
 }
