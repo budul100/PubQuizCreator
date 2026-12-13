@@ -1,4 +1,4 @@
-﻿@using PubQuizCreator.Services.Content
+@using PubQuizCreator.Services.Content
 @inject MediaService MediaService
 
 @* Preview *@
@@ -19,6 +19,7 @@
         }
         <div class="d-flex align-items-center gap-2 mt-2">
             <a href="/media/download/@MediaFile"
+               download
                class="text-decoration-none text-muted text-truncate small d-inline-flex align-items-center gap-1"
                style="max-width: 300px;"
                title="Download @MediaFile">

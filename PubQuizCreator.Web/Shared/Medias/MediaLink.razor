@@ -1,11 +1,14 @@
-﻿@if (MediaType != MediaType.None)
+@using PubQuizCreator.Services.Content
+
+@if (MediaType != MediaType.None)
 {
     @if (!string.IsNullOrEmpty(MediaFile))
     {
         <span>
             @Prefix<a 
-                href="/media/download/@MediaFile"
-                title="Download @MediaFile"
+                href="@MediaService.GetUrl(MediaFile)"
+                target="_blank"
+                title="Open @MediaFile"
                 class="text-secondary"
                 @onclick:stopPropagation="true"
                 style="display: inline; line-height: inherit; vertical-align: middle;">

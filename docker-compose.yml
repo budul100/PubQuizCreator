@@ -9,8 +9,12 @@ services:
       POSTGRES_USER: pubquizcreator
     volumes:
       - pubquizcreator-pgdata:/var/lib/postgresql/data
+    # Loopback only: reachable from the host (SSH tunnel), never from outside
+    ports:
+      - "127.0.0.1:5433:5432"
     networks:
       - pubquizcreator-internal
+      - pubquizcreator-dbaccess
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U pubquizcreator -d pubquizcreator"]
       interval: 10s
@@ -24,7 +28,7 @@ services:
     env_file: .env
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__Default: "Host=pubquizcreator-db;Port=5432;Database=pubquizcreator;Username=pubquizcreator;Password=${DB_PASSWORD}"
+      ConnectionStrings__Default: "Host=pubquizcreator-db;Port=5432;Database=pubquizcreator;Username=pubquizcreator;Password=${DB_PASSWORD};GSS Encryption Mode=Disable"
       Database__MigrateOnStartup: "true"
       DataProtection__KeyPath: /data/keys
       Media__StoragePath: /data/media
@@ -50,5 +54,8 @@ volumes:
 networks:
   proxynet:
     external: true
+  # Internal network for web <-> db traffic, no outbound access
   pubquizcreator-internal:
     internal: true
+  # Only exists so the database port can be published on the host loopback
+  pubquizcreator-dbaccess: {}
