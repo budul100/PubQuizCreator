@@ -327,10 +327,14 @@ else
                                 <div class="list-group">
                                     @foreach (var picker in pickerFiltered.Take(Constants.PageSizePicker))
                                     {
-                                        <button class="list-group-item list-group-item-action py-1"
-                                                @onclick="() => AssignAsync(picker.Id)">
+                                        @* Not a button: it contains the media link *@
+                                        <div class="list-group-item list-group-item-action py-1"
+                                             role="button"
+                                             tabindex="0"
+                                             style="cursor: pointer;"
+                                             @onclick="() => AssignAsync(picker.Id)">
                                             <QuestionVisualizer Question="picker" />
-                                        </button>
+                                        </div>
                                     }
                                 </div>
                             </div>

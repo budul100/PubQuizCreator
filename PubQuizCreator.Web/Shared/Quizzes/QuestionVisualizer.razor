@@ -1,8 +1,8 @@
-﻿@if (Question != null)
+@if (Question != null)
 {
     <div class="small fw-semibold">
         @Question?.Text
-        <MediaIcon MediaType="Question?.MediaType" />
+        <MediaLink MediaFile="@Question.MediaFile" MediaType="Question.MediaType" />
     </div>
     <div class="small text-muted">→ @Question?.Answer</div>
 }

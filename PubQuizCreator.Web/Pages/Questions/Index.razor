@@ -126,8 +126,12 @@
                             <div class="fw-semibold small">@entry.Question.Text</div>
                             <div class="text-muted small">→ @entry.Question.Answer</div>
 
-                            <MediaIcon 
-                                MediaType="@entry.Question.MediaType" />
+                            <div>
+                                <MediaLink 
+                                    MediaFile="@entry.Question.MediaFile"
+                                    MediaType="entry.Question.MediaType"
+                                    Prefix="" />
+                            </div>
 
                             <UsageLabel UsedInQuiz="@entry.UsedInQuiz"
                                 IsUsed="@entry.IsUsed" />
@@ -165,8 +169,9 @@
                                     </td>
 
                                     <td>
-                                        <div style="display: inline;">@entry.Question.Text</div><MediaIcon 
-                                            MediaType="@entry.Question.MediaType"/>
+                                        <div style="display: inline;">@entry.Question.Text</div><MediaLink 
+                                            MediaFile="@entry.Question.MediaFile"
+                                            MediaType="entry.Question.MediaType" />
                                     </td>
 
                                     <td class="text-muted">@entry.Question.Answer</td>

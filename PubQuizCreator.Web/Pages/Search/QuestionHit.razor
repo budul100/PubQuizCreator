@@ -1,5 +1,4 @@
-<a class="list-group-item list-group-item-action"
-   href="/questions/@Entry.Question.Id/edit?returnUrl=@Uri.EscapeDataString(ReturnUrl)">
+<div class="list-group-item list-group-item-action position-relative">
     <div class="d-flex flex-column flex-sm-row align-items-start gap-2">
         <div class="category-column">
             <CategoryBadge Name="@(Entry.Question.Category?.Name ?? "")"
@@ -8,11 +7,15 @@
         </div>
         <div style="flex: 1; min-width: 0;">
             <div class="fw-semibold small">
-                @Entry.Question.Text
-                <MediaIcon MediaType="Entry.Question.MediaType" />
+                @* stretched-link makes the whole entry clickable, the media link lies above it *@
+                <a class="stretched-link text-reset text-decoration-none"
+                   href="/questions/@Entry.Question.Id/edit?returnUrl=@Uri.EscapeDataString(ReturnUrl)">@Entry.Question.Text</a>
+                <span class="position-relative" style="z-index: 2;">
+                    <MediaLink MediaFile="@Entry.Question.MediaFile" MediaType="Entry.Question.MediaType" />
+                </span>
             </div>
             <div class="small text-muted">→ @Entry.Question.Answer</div>
             <UsageLabel UsedInQuiz="@Entry.UsedInQuiz" IsUsed="@Entry.IsUsed" />
         </div>
     </div>
-</a>
+</div>
