@@ -2,13 +2,12 @@ name: Build Docker Image
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   workflow_dispatch:
 
 env:
   APP: pubquizcreator
   REGISTRY: ghcr.io
-  IMAGE: ghcr.io/budul100/${{ github.event.repository.name }}
 
 jobs:
   test:
@@ -19,13 +18,14 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
 
       - name: Run tests
-        run: dotnet test --project PubQuizCreator.Tests/PubQuizCreator.Tests.csproj --configuration Release
+        run: dotnet test --configuration Release
 
+  # Nothing is pushed or deployed when a test fails
   build-and-deploy:
     needs: test
     runs-on: ubuntu-latest
@@ -76,5 +76,5 @@ jobs:
             set -e
             cd /opt/$APP
             docker compose pull
-            docker compose up -d --no-build
+            docker compose up -d --no-build --remove-orphans
             docker image prune -f

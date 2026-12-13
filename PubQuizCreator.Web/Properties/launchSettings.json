@@ -1,6 +1,6 @@
 {
   "profiles": {
-    "PubQuizCreator (web)": {
+    "PubQuizCreator (web database)": {
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": true,
@@ -9,7 +9,7 @@
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
     },
-    "PubQuizCreator (local)": {
+    "PubQuizCreator (local database)": {
       "commandName": "Project",
       "dotnetRunMessages": true,
       "launchBrowser": true,

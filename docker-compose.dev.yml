@@ -4,9 +4,9 @@ services:
     ports:
       - "5433:5432"
     environment:
-      POSTGRES_PASSWORD: pubquiz
-      POSTGRES_DB: pubquiz
-      POSTGRES_USER: pubquiz
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: pubquizcreator
+      POSTGRES_USER: pubquizcreator
     volumes:
       - pgdata:/var/lib/postgresql/data
 

@@ -1,45 +1,54 @@
 services:
-  pubquiz-db:
+  pubquizcreator-db:
     image: pgvector/pgvector:pg16
-    container_name: pubquiz-db
+    container_name: pubquizcreator-db
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: pubquiz
-      POSTGRES_USER: pubquiz
+      POSTGRES_DB: pubquizcreator
+      POSTGRES_USER: pubquizcreator
     volumes:
-      - pubquiz-pgdata:/var/lib/postgresql/data
+      - pubquizcreator-pgdata:/var/lib/postgresql/data
     networks:
-      - pubquiz-internal
+      - pubquizcreator-internal
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U pubquiz -d pubquiz"]
+      test: ["CMD-SHELL", "pg_isready -U pubquizcreator -d pubquizcreator"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  pubquiz-web:
-    image: pubquizcreator:latest
-    container_name: pubquiz-web
+  pubquizcreator-web:
+    image: ghcr.io/budul100/pubquizcreator:latest
+    container_name: pubquizcreator-web
     restart: unless-stopped
     env_file: .env
-    depends_on:
-      pubquiz-db:
-        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: "Host=pubquizcreator-db;Port=5432;Database=pubquizcreator;Username=pubquizcreator;Password=${DB_PASSWORD}"
+      Database__MigrateOnStartup: "true"
+      DataProtection__KeyPath: /data/keys
+      Media__StoragePath: /data/media
+      Export__TemplatesPath: /data/templates
     volumes:
+      - pubquizcreator-keys:/data/keys
       - ./media:/data/media
       - ./templates:/data/templates
       - ./settings.override.json:/app/settings.override.json
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    depends_on:
+      pubquizcreator-db:
+        condition: service_healthy
     networks:
       - proxynet
-      - pubquiz-internal
+      - pubquizcreator-internal
 
 volumes:
-  pubquiz-pgdata:
+  pubquizcreator-pgdata:
+  pubquizcreator-keys:
 
 networks:
   proxynet:
     external: true
-  pubquiz-internal:
+  pubquizcreator-internal:
     internal: true

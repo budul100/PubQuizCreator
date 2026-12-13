@@ -8,7 +8,9 @@
 .git/
 .github/
 _Helpers/
-PubQuizCreatorTests/
+_Publish/
+**/appsettings.Development.json
+**/appsettings.dev.json
 docker-compose*.yml
 *.md
 

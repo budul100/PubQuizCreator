@@ -7,6 +7,8 @@ REM Run from the solution root directory.
 setlocal
 
 set COMPOSE_FILE=docker-compose.dev.yml
+set DB_USER=pubquizcreator
+set DB_NAME=pubquizcreator
 set OLLAMA_URL=http://localhost:11435
 set OLLAMA_MODEL=mxbai-embed-large
 set OLLAMA_VOLUME=ollama_models
@@ -47,7 +49,7 @@ set /a elapsed=0
 :wait_db
 timeout /t 2 /nobreak >nul
 set /a elapsed+=2
-docker compose -f %COMPOSE_FILE% exec -T db pg_isready -U pubquiz -d pubquiz >nul 2>&1
+docker compose -f %COMPOSE_FILE% exec -T db pg_isready -h localhost -U %DB_USER% -d %DB_NAME% >nul 2>&1
 if not errorlevel 1 goto db_ready
 if %elapsed% geq %MAX_WAIT% (
     echo [ERROR] PostgreSQL did not become ready within %MAX_WAIT% seconds.
@@ -87,7 +89,7 @@ if errorlevel 1 (
 :summary
 echo.
 echo [OK] All services running:
-echo       PostgreSQL  --^>  localhost:5433  ^(DB: pubquiz, User: pubquiz^)
+echo       PostgreSQL  --^>  localhost:5433  ^(DB: %DB_NAME%, User: %DB_USER%^)
 echo       Ollama      --^>  localhost:11435
 
 if not "%1"=="--no-pause" pause

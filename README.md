@@ -31,8 +31,8 @@ PubQuizCreator is a self-hosted web application for managing pub quiz questions,
 
 | Service       | Description                                                       |
 | ------------- | ----------------------------------------------------------------- |
-| `pubquiz-db`  | PostgreSQL 16 with pgvector, internal network only, health-checked |
-| `pubquiz-web` | Blazor application, connected to `proxynet` and the internal db network |
+| `pubquizcreator-db`  | PostgreSQL 16 with pgvector, internal network only, health-checked |
+| `pubquizcreator-web` | Blazor application, connected to `proxynet` and the internal db network |
 
 Use [docker-compose.yml](docker-compose.yml) as the template for your server.
 
@@ -42,15 +42,11 @@ Every push to `main` runs the `Build Docker Image` workflow. It builds the `linu
 
 | Variable                            | Description                                                                     |
 | ----------------------------------- | ------------------------------------------------------------------------------- |
-| `DB_PASSWORD`                       | PostgreSQL password for the `pubquiz` database user                             |
-| `ConnectionStrings__Default`        | Full Npgsql connection string                                                   |
+| `DB_PASSWORD`                       | PostgreSQL password for the `pubquizcreator` database user                      |
 | `Auth__Username` / `Auth__Password` | Cookie authentication credentials for the web interface                         |
-| `Media__StoragePath`                | Absolute path to the media folder inside the container (e.g. `/data/media`)     |
-| `Export__TemplatesPath`             | Absolute path to the PPTX templates folder (e.g. `/data/templates`)             |
 | `Ollama__BaseUrl`                   | Ollama API endpoint (e.g. `http://host.docker.internal:11434`)                  |
 | `Ollama__EmbeddingModel`            | Optional. Embedding model name, defaults to `mxbai-embed-large`                 |
 | `App__SettingsOverridePath`         | Optional. Location of the runtime settings file, defaults to `settings.override.json` next to the app |
-| `DataProtection__KeysPath`          | Optional. Folder for the Data Protection keys (e.g. `/data/keys`). Without it, every deployment signs all users out |
 
 ### Directory Setup
 
@@ -59,7 +55,6 @@ Prepare the working directory (e.g. `/opt/pubquizcreator/`):
 ```text
 ├── .env
 ├── docker-compose.yml
-├── keys/                   # Optional: Data Protection keys, mounted to /data/keys
 ├── media/                  # Uploaded images, audio, and videos
 ├── templates/              # Uploaded PPTX/POTX presentation templates
 └── settings.override.json  # Runtime configuration overrides, create it once with {}
@@ -71,7 +66,7 @@ Create `settings.override.json` before the first start. If the file does not exi
 echo '{}' > settings.override.json
 ```
 
-To keep logins across deployments, set `DataProtection__KeysPath=/data/keys` in the `environment` section of the `pubquiz-web` service and add the volume `./keys:/data/keys`.
+Connection string, media and template paths, the Data Protection key volume and the automatic database migration are set in `docker-compose.yml`, not in `.env`.
 
 Start the containers:
 
@@ -155,7 +150,7 @@ Start the local database and Ollama with the helper script. It creates the `olla
 _Start-Dev.bat
 ```
 
-- **PostgreSQL:** Port `5433` (User and password: `pubquiz`)
+- **PostgreSQL:** Port `5433` (database and user `pubquizcreator`, password `dev`)
 - **Ollama:** Port `11435`
 
 To do the same by hand:

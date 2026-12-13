@@ -334,7 +334,7 @@ internal sealed class Program
         builder.Services.AddAuthorization();
 
         // Optional: keep the keys outside the container, otherwise every deployment signs all users out
-        var keysPath = builder.Configuration["DataProtection:KeysPath"];
+        var keysPath = builder.Configuration["DataProtection:KeyPath"];
 
         if (!string.IsNullOrWhiteSpace(keysPath))
         {
@@ -371,6 +371,15 @@ internal sealed class Program
         QuestPDF.Settings.License = LicenseType.Community;
 
         var app = builder.Build();
+
+        if (builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+        {
+            using var db = app.Services
+                .GetRequiredService<IDbContextFactory<AppDbContext>>()
+                .CreateDbContext();
+
+            db.Database.Migrate();
+        }
 
         if (!builder.Environment.IsDevelopment())
         {

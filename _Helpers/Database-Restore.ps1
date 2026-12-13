@@ -40,16 +40,16 @@ param(
 $AppName = 'pubquizcreator'
 
 # Local database; name and owner must match the server, because the dump contains OWNER TO statements
-$DbName     = 'pubquiz'
-$DbUser     = 'pubquiz'
-$DbPassword = 'pubquiz'
+$DbName     = 'pubquizcreator'
+$DbUser     = 'pubquizcreator'
+$DbPassword = 'pubquizcreator'
 
 $DbHost    = 'localhost'
 $DbPort    = 5432
 $SuperUser = 'postgres'
 
 # Locally synced HiDrive folder (%HiDrive% points to the HiDrive user root)
-$BackupDir = "$env:HiDrive\Backups\PubQuizCreator"
+$BackupDir = "$env:HiDrive\Backups\pubquizcreator"
 
 # Parent directory of the local 'media' folder; the archive contains 'media/' as top-level folder.
 # Set to $null for apps without media backup.

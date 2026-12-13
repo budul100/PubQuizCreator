@@ -2,16 +2,16 @@
 set -euo pipefail
 
 APPNAME="pubquizcreator"
-DB_SERVICE="pubquiz-db"
-DB_USER="pubquiz"
-DB_NAME="pubquiz"
+DB_SERVICE="pubquizcreator-db"
+DB_USER="pubquizcreator"
+DB_NAME="pubquizcreator"
 
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 DB_FILENAME="${APPNAME}_${TIMESTAMP}.sql.gz"
 MEDIA_FILENAME="${APPNAME}-media_${TIMESTAMP}.tar.gz"
 
-HIDRIVE_PATH="hidrive:users/xyz/Backups/PubQuizCreator"
-BACKUP_DIR="/var/backups/pubquiz"
+HIDRIVE_PATH="hidrive:users/xyz/Backups/${APPNAME}"
+BACKUP_DIR="/var/backups/${APPNAME}"
 PROJECT_DIR="/opt/${APPNAME}"
 
 mkdir -p "$BACKUP_DIR"
