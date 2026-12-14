@@ -11,12 +11,18 @@
         }
     </select>
 
-    <button class="btn btn-success btn-sm text-nowrap" @onclick="OnConfirm">
-        @ConfirmLabel
+    <button class="btn btn-success btn-sm"
+            title="@ConfirmLabel"
+            aria-label="@ConfirmLabel"
+            @onclick="OnConfirm">
+        <span class="oi oi-check" aria-hidden="true" />
     </button>
 
-    <button class="btn btn-outline-secondary btn-sm text-nowrap" @onclick="OnCancel">
-        Cancel
+    <button class="btn btn-outline-secondary btn-sm"
+            title="Cancel"
+            aria-label="Cancel"
+            @onclick="OnCancel">
+        <span class="oi oi-x" aria-hidden="true" />
     </button>
 
 </div>
