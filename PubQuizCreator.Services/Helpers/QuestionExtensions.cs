@@ -1,5 +1,4 @@
 using PubQuizCreator.Core.Models;
-using PubQuizCreator.Core.Types;
 
 namespace PubQuizCreator.Services.Helpers;
 
@@ -17,22 +16,6 @@ public static class QuestionExtensions
                 && !slots.Any(s => s.QuestionId == q.Id
                     && (!s.Round.Quiz.IsCompleted
                         || !q.AllowReuse)));
-    }
-
-    // Filters by whether a question is or was assigned to a tiebreaker round
-    public static IQueryable<Question> WhereTiebreaker(this IQueryable<Question> questions,
-        IQueryable<RoundSlot> slots, TiebreakerFilter filter)
-    {
-        return filter switch
-        {
-            TiebreakerFilter.Only => questions
-                .Where(q => slots.Any(s => s.QuestionId == q.Id && s.Round.IsTiebreaker)),
-
-            TiebreakerFilter.Without => questions
-                .Where(q => !slots.Any(s => s.QuestionId == q.Id && s.Round.IsTiebreaker)),
-
-            _ => questions
-        };
     }
 
     // Unused: not part of a completed quiz, or explicitly released for reuse

@@ -269,6 +269,22 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
             .WithoutEmbedding()
             .ToDictionaryAsync(q => q.Id, ct);
 
+        // Slots without a category fall back to the category of their question
+        var categoryIds = questions.Values
+            .Where(q => q.CategoryId != null)
+            .Select(q => q.CategoryId!.Value)
+            .Distinct().ToArray();
+
+        var categories = await db.Categories
+            .Where(c => categoryIds.Contains(c.Id))
+            .AsNoTracking()
+            .ToDictionaryAsync(c => c.Id, ct);
+
+        foreach (var question in questions.Values.Where(q => q.CategoryId != null))
+        {
+            question.Category = categories.GetValueOrDefault(question.CategoryId!.Value);
+        }
+
         foreach (var slot in slots)
         {
             slot.Question = questions.GetValueOrDefault(slot.QuestionId!.Value);
@@ -424,15 +440,6 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(q => q.Title, title)
                 .SetProperty(q => q.Date, date), ct);
-    }
-
-    public async Task UpdateRoundTiebreakerAsync(Guid roundId, bool isTiebreaker, CancellationToken ct = default)
-    {
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
-
-        await db.Rounds
-            .Where(r => r.Id == roundId)
-            .ExecuteUpdateAsync(s => s.SetProperty(r => r.IsTiebreaker, isTiebreaker), ct);
     }
 
     public async Task UpdateRoundTitleAsync(Guid roundId, string? title, CancellationToken ct = default)

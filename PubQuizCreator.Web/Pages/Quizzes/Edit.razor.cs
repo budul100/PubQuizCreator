@@ -25,8 +25,6 @@ public partial class Edit
     private Question[] pickerAll = [];
     private Question[] pickerFiltered = [];
     private RoundSlot? pickerSlot;
-    private TiebreakerFilter pickerTiebreaker = TiebreakerFilter.All;
-    private HashSet<Guid> pickerTiebreakerIds = [];
     private Quiz? quiz;
     private UnidirectionalInput? searchInput;
     private string searchText = string.Empty;
@@ -101,8 +99,6 @@ public partial class Edit
     private void ApplyFilter()
     {
         pickerFiltered = pickerAll
-            .Where(q => pickerTiebreaker == TiebreakerFilter.All
-                || pickerTiebreakerIds.Contains(q.Id) == (pickerTiebreaker == TiebreakerFilter.Only))
             .Where(q => string.IsNullOrWhiteSpace(searchText)
                 || q.Text.Contains(searchText, StringComparison.OrdinalIgnoreCase)
                 || q.Answer.Contains(searchText, StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -241,7 +237,6 @@ public partial class Edit
         pickerSlot = slot;
         pickerAll = [];
         pickerFiltered = [];
-        pickerTiebreaker = TiebreakerFilter.All;
         searchText = string.Empty;
 
         StateHasChanged();
@@ -254,7 +249,6 @@ public partial class Edit
             await searchInput.FocusAsync();
         }
 
-        pickerTiebreakerIds = [.. await QuestionService.GetTiebreakerIdsAsync()];
         pickerAll = await QuestionService.GetAvailableAsync(slot.CategoryId);
 
         ApplyFilter();
@@ -347,19 +341,6 @@ public partial class Edit
         }
 
         await QuizService.UpdatePropsAsync(quiz.Id, quiz.Title, quiz.Date);
-    }
-
-    private async Task SaveRoundTiebreakerAsync(Round round, bool isTiebreaker)
-    {
-        if (IsLocked)
-        {
-            return;
-        }
-
-        round.IsTiebreaker = isTiebreaker;
-        await QuizService.UpdateRoundTiebreakerAsync(
-            roundId: round.Id,
-            isTiebreaker: isTiebreaker);
     }
 
     private async Task SaveRoundTitleAsync(Round round, string? newTitle)

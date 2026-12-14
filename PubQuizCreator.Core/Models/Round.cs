@@ -6,7 +6,9 @@ public class Round
 
     public Guid Id { get; set; } = Guid.NewGuid();
 
-    public bool IsTiebreaker { get; set; }
+    // Derived from the categories: only a round consisting of tiebreaker slots counts
+    public bool IsTiebreaker => Slots.Count > 0
+        && Slots.All(s => (s.Category ?? s.Question?.Category)?.IsTiebreaker == true);
 
     public int Position { get; set; }
 

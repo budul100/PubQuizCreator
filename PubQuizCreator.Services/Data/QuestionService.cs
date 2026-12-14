@@ -174,7 +174,7 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
     }
 
     public async Task<(List<QuestionEntry> Items, int TotalCount)> GetPagedAsync(int page, int pageSize,
-        CategoryFilter filterMode, Guid? categoryId, bool showUsed, TiebreakerFilter tiebreaker, CancellationToken ct = default)
+        CategoryFilter filterMode, Guid? categoryId, bool showUsed, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
@@ -195,10 +195,6 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
         {
             query = query.WhereUnused(db.RoundSlots);
         }
-
-        query = query.WhereTiebreaker(
-            slots: db.RoundSlots,
-            filter: tiebreaker);
 
         // --- Count (before paging) ---
         var total = await query.CountAsync(ct);
@@ -258,18 +254,6 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
                 count: map.GetValueOrDefault(c.Id, 0)))
             .OrderByDescending(t => t.Count)
             .ThenBy(t => t.Category?.Name).ToArray();
-    }
-
-    public async Task<Guid[]> GetTiebreakerIdsAsync(CancellationToken ct = default)
-    {
-        await using var db = await dbFactory.CreateDbContextAsync(ct);
-
-        return await db.Questions
-            .WhereTiebreaker(
-                slots: db.RoundSlots,
-                filter: TiebreakerFilter.Only)
-            .Select(q => q.Id)
-            .ToArrayAsync(ct);
     }
 
     public async Task UpdateAsync(Question question, CancellationToken ct = default)

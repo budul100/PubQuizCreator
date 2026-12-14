@@ -1,4 +1,4 @@
-﻿namespace PubQuizCreator.Core.Models;
+namespace PubQuizCreator.Core.Models;
 
 public class Category
 {
@@ -11,6 +11,8 @@ public class Category
     public Guid Id { get; set; } = Guid.NewGuid();
 
     public bool IsHidden { get; set; } = false;
+
+    public bool IsTiebreaker { get; set; }
 
     public string Name { get; set; } = "";
 

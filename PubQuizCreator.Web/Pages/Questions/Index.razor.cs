@@ -21,7 +21,6 @@ public partial class Index
     private Guid? lastCategoryId;
     private bool showHidden = false;
     private bool showUsed = false;
-    private TiebreakerFilter tiebreaker = TiebreakerFilter.All;
     private int totalCount = 0;
 
     #endregion Private Fields
@@ -71,7 +70,6 @@ public partial class Index
         currentPage = StateService.QuestionsPage;
         showHidden = StateService.QuestionsShowHidden;
         showUsed = InitialShowUsed || StateService.QuestionsShowUsed;
-        tiebreaker = StateService.QuestionsTiebreaker;
 
         await ReloadAsync();
 
@@ -199,8 +197,7 @@ public partial class Index
             pageSize: Constants.PageSizeList,
             filterMode: effectiveMode,
             categoryId: filterCategoryId,
-            showUsed: showUsed,
-            tiebreaker: tiebreaker);
+            showUsed: showUsed);
 
         isLoading = false;
     }
@@ -212,7 +209,6 @@ public partial class Index
         StateService.QuestionsPage = currentPage;
         StateService.QuestionsShowHidden = showHidden;
         StateService.QuestionsShowUsed = showUsed;
-        StateService.QuestionsTiebreaker = tiebreaker;
     }
 
     private async Task ToggleReuseAsync(Guid id, bool value)

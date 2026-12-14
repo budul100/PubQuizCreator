@@ -57,8 +57,6 @@ public class StateService(IHttpClientFactory httpClientFactory, IConfiguration c
 
     public bool QuestionsShowUsed { get; set; }
 
-    public TiebreakerFilter QuestionsTiebreaker { get; set; }
-
     public bool QuizzesActiveOnly { get; set; }
 
     public HashSet<Guid> RoundsCollapsed { get; } = [];

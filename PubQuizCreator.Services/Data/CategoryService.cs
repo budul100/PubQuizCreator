@@ -64,7 +64,8 @@ public class CategoryService(IDbContextFactory<AppDbContext> dbFactory)
             || await db.Ideas.AnyAsync(i => i.CategoryId == id, ct);
     }
 
-    public async Task UpdateAsync(Guid id, string name, string colorHex, bool isHidden, CancellationToken ct = default)
+    public async Task UpdateAsync(Guid id, string name, string colorHex, bool isHidden, bool isTiebreaker,
+        CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
@@ -77,6 +78,7 @@ public class CategoryService(IDbContextFactory<AppDbContext> dbFactory)
         category.Name = name;
         category.ColorHex = colorHex;
         category.IsHidden = isHidden;
+        category.IsTiebreaker = isTiebreaker;
 
         await db.SaveChangesAsync(ct);
     }

@@ -145,19 +145,7 @@ else
 
                 <div class="flex-grow-1"></div>
 
-                @if (!isLocked)
-                {
-                    <div class="form-check form-switch flex-shrink-0 mb-0"
-                         title="Tiebreaker round (estimation questions)"
-                         @onclick:stopPropagation="true"
-                         @onmousedown:stopPropagation="true">
-                        <input class="form-check-input" type="checkbox" id="tiebreaker-@r.Id"
-                               checked="@r.IsTiebreaker"
-                               @onchange="e => SaveRoundTiebreakerAsync(r, e.Value is true)" />
-                        <label class="form-check-label small" for="tiebreaker-@r.Id">Tiebreaker</label>
-                    </div>
-                }
-                else if (r.IsTiebreaker)
+                @if (r.IsTiebreaker)
                 {
                     <span class="badge bg-info text-dark flex-shrink-0">Tiebreaker</span>
                 }
@@ -343,15 +331,6 @@ else
                                     </span>
                                     <button class="btn-close btn-sm" @onclick="() => pickerSlot = null" />
                                 </div>
-
-                                <select class="form-select form-select-sm w-auto mb-2"
-                                        aria-label="Tiebreaker rounds"
-                                        @bind="pickerTiebreaker"
-                                        @bind:after="ApplyFilter">
-                                    <option value="@TiebreakerFilter.All">All questions</option>
-                                    <option value="@TiebreakerFilter.Only">Used in tiebreaker</option>
-                                    <option value="@TiebreakerFilter.Without">Never in tiebreaker</option>
-                                </select>
 
                                 <UnidirectionalInput 
                                     @ref="searchInput"

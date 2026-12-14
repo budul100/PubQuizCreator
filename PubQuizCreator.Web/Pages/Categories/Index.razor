@@ -1,4 +1,4 @@
-﻿@page "/categories"
+@page "/categories"
 @using PubQuizCreator.Services.App
 @using PubQuizCreator.Services.Data
 @inject CategoryService CategoryService
@@ -38,7 +38,7 @@
 else
 {
     <div class="list-group">
-        <div style="display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.75rem; align-items: center;">
+        <div style="display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 0.75rem; align-items: center;">
             @foreach (var category in categories)
             {
                 <input type="color"
@@ -55,6 +55,14 @@ else
                            checked="@category.IsHidden"
                            @onchange="e => UpdateHiddenAsync(category, (bool)(e.Value ?? false))" />
                     <label class="form-check-label small text-muted">Hidden</label>
+                </div>
+
+                <div class="form-check form-switch mb-0 d-flex align-items-center gap-2"
+                     title="Questions of this category are used as tiebreakers">
+                    <input class="form-check-input" type="checkbox" id="tiebreaker-@category.Id"
+                           checked="@category.IsTiebreaker"
+                           @onchange="e => UpdateTiebreakerAsync(category, e.Value is true)" />
+                    <label class="form-check-label small text-muted" for="tiebreaker-@category.Id">Tiebreaker</label>
                 </div>
 
                 <div @onclick:stopPropagation="true">

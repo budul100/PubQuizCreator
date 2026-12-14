@@ -67,17 +67,27 @@ public partial class Index
         questionCounts = await CategoryService.GetQuestionCountsAsync();
     }
 
+    private async Task SaveAsync(Category cat)
+    {
+        await CategoryService.UpdateAsync(
+            id: cat.Id,
+            name: cat.Name,
+            colorHex: cat.ColorHex,
+            isHidden: cat.IsHidden,
+            isTiebreaker: cat.IsTiebreaker);
+    }
+
     private async Task UpdateColorAsync(Category cat, string color)
     {
         cat.ColorHex = color;
-        await CategoryService.UpdateAsync(cat.Id, cat.Name, cat.ColorHex, cat.IsHidden);
+        await SaveAsync(cat);
         await ReloadAsync();
     }
 
     private async Task UpdateHiddenAsync(Category cat, bool isHidden)
     {
         cat.IsHidden = isHidden;
-        await CategoryService.UpdateAsync(cat.Id, cat.Name, cat.ColorHex, cat.IsHidden);
+        await SaveAsync(cat);
     }
 
     private async Task UpdateNameAsync(Category cat, string name)
@@ -88,7 +98,13 @@ public partial class Index
         }
 
         cat.Name = name;
-        await CategoryService.UpdateAsync(cat.Id, cat.Name, cat.ColorHex, cat.IsHidden);
+        await SaveAsync(cat);
+    }
+
+    private async Task UpdateTiebreakerAsync(Category cat, bool isTiebreaker)
+    {
+        cat.IsTiebreaker = isTiebreaker;
+        await SaveAsync(cat);
     }
 
     #endregion Private Methods
