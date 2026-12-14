@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using PubQuizCreator.Core.Models;
 using PubQuizCreator.Core.Types;
@@ -257,7 +258,7 @@ public partial class Edit
     private async Task ReloadAsync()
     {
         quiz = await QuizService.GetDetailAsync(Id);
-        AppState.SetPageTitle(quiz?.Title ?? "Quiz");
+        AppState.SetPageTitle("Edit Quiz");
         AppState.NotifyDataChanged();
 
         if (quiz != null)
@@ -368,6 +369,18 @@ public partial class Edit
             {
                 deselectedRoundIds.Add(round.Id);
             }
+        }
+    }
+
+    private void SetDate(string? value)
+    {
+        // An incomplete input delivers an empty value, the previous date is kept then
+        if (DateOnly.TryParse(
+            s: value,
+            provider: CultureInfo.InvariantCulture,
+            result: out var date))
+        {
+            quiz!.Date = date;
         }
     }
 
