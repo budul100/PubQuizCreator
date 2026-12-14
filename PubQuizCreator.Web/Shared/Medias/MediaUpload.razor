@@ -4,28 +4,42 @@
 @* Preview *@
 @if (!string.IsNullOrEmpty(MediaFile))
 {
+    var isAvailable = MediaService.IsAvailable(MediaFile);
+
     <div class="mb-2">
-        @if (MediaType == MediaType.Image)
+        @if (!isAvailable)
         {
-            <img src="@MediaService.GetUrl(MediaFile)" class="img-fluid rounded border" style="max-height: 220px;" />
+            <div class="alert alert-warning py-2 mb-0">
+                <span class="oi oi-warning" /> Media file not found: <code>@MediaFile</code>
+            </div>
         }
-        else if (MediaType == MediaType.Audio)
+        else
         {
-            <audio controls src="@MediaService.GetUrl(MediaFile)" class="w-100" />
-        }
-        else if (MediaType == MediaType.Video)
-        {
-            <video controls src="@MediaService.GetUrl(MediaFile)" class="img-fluid rounded border" style="max-height: 220px;" />
+            @if (MediaType == MediaType.Image)
+            {
+                <img src="@MediaService.GetUrl(MediaFile)" class="img-fluid rounded border" style="max-height: 220px;" />
+            }
+            else if (MediaType == MediaType.Audio)
+            {
+                <audio controls src="@MediaService.GetUrl(MediaFile)" class="w-100" />
+            }
+            else if (MediaType == MediaType.Video)
+            {
+                <video controls src="@MediaService.GetUrl(MediaFile)" class="img-fluid rounded border" style="max-height: 220px;" />
+            }
         }
         <div class="d-flex align-items-center gap-2 mt-2">
-            <a href="/media/download/@MediaFile"
-               download
-               class="text-decoration-none text-muted text-truncate small d-inline-flex align-items-center gap-1"
-               style="max-width: 300px;"
-               title="Download @MediaFile">
-                <span class="oi oi-cloud-download" />
-                <span>@MediaFile</span>
-            </a>
+            @if (isAvailable)
+            {
+                <a href="/media/download/@MediaFile"
+                   download
+                   class="text-decoration-none text-muted text-truncate small d-inline-flex align-items-center gap-1"
+                   style="max-width: 300px;"
+                   title="Download @MediaFile">
+                    <span class="oi oi-cloud-download" />
+                    <span>@MediaFile</span>
+                </a>
+            }
             <button type="button"
                     class="btn btn-outline-danger btn-sm"
                     title="Remove media"

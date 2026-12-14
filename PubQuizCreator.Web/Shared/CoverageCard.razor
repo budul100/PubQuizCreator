@@ -1,4 +1,4 @@
-﻿@inject QuizService QuizService
+@inject QuizService QuizService
 
 <div class="card">
     <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
@@ -11,58 +11,47 @@
         }
     </div>
     <div class="card-body p-2">
+        @if (!isLoading && SelectedCategory != null)
+        {
+            <div class="coverage-selected border border-2 border-primary rounded p-2 mb-3">
+                <div class="small text-primary fw-semibold mb-1">Current filter</div>
+                @if (SelectedItem != null)
+                {
+                    <CoverageItem Item="SelectedItem"
+                                  Mode="Mode"
+                                  NavigateToQuestions="NavigateToQuestions"
+                                  OnCategorySelected="OnCategorySelected" />
+                }
+                else
+                {
+                    <ColorBadge Name="@SelectedCategory.Name"
+                                ColorHex="@SelectedCategory.ColorHex"
+                                CssClass="d-block text-truncate" />
+                    <div class="text-muted small mt-1">No open slots for this category.</div>
+                }
+            </div>
+        }
+
         @if (!isLoading && !DisplayItems.Any())
         {
-            <p class="text-muted small mb-0">
-                @(Mode == CoverageMode.IdeasToQuestions
-                    ? "All active slots with questions covered."
-                    : "No upcoming quizzes with open slots.")
-            </p>
+            @if (SelectedItem == null)
+            {
+                <p class="text-muted small mb-0">
+                    @(Mode == CoverageMode.IdeasToQuestions
+                        ? "All active slots with questions covered."
+                        : "No upcoming quizzes with open slots.")
+                </p>
+            }
         }
         else
         {
             @foreach (var item in DisplayItems)
             {
-                var color = item.Category.ColorHex;
-                var textColor = color.TextColor();
-
-                var isCovered = item.IsCoveredQuestions;
-                var countContent = isCovered
-                    ? $"{item.QuestionsAvailable}/{item.SlotsOpen} ✓"
-                    : $"{item.QuestionsAvailable}/{item.SlotsOpen} (−{item.QuestionsOpen})";
-
-                var badgeStyle = isCovered
-                    ? $"background-color: {color}; color: {textColor}; opacity: 0.35;"
-                    : $"background-color: {color}; color: {textColor};";
-                var badgeClass = "badge d-flex align-items-center justify-content-between gap-2 w-100";
-                var countClass = !isCovered ? "fw-bold text-nowrap" : "fw-normal text-nowrap";
-
-                <div class="mb-2">
-                    @if (NavigateToQuestions)
-                    {
-                        <a href="/questions?categoryId=@item.Category.Id&showUsed=false"
-                           class="@badgeClass text-decoration-none"
-                           style="@badgeStyle cursor: pointer;">
-                            <span class="text-truncate">@item.Category.Name</span>
-                            <span class="@countClass" style="opacity: 1;">@countContent</span>
-                        </a>
-                    }
-                    else if (OnCategorySelected.HasDelegate)
-                    {
-                        <span class="@badgeClass"
-                              style="@badgeStyle cursor: pointer;"
-                              @onclick="() => OnCategorySelected.InvokeAsync(item.Category.Id)">
-                            <span class="text-truncate">@item.Category.Name</span>
-                            <span class="@countClass" style="opacity: 1;">@countContent</span>
-                        </span>
-                    }
-                    else
-                    {
-                        <span class="@badgeClass" style="@badgeStyle">
-                            <span class="text-truncate">@item.Category.Name</span>
-                            <span class="@countClass" style="opacity: 1;">@countContent</span>
-                        </span>
-                    }
+                <div class="mb-2" @key="item.Category.Id">
+                    <CoverageItem Item="item"
+                                  Mode="Mode"
+                                  NavigateToQuestions="NavigateToQuestions"
+                                  OnCategorySelected="OnCategorySelected" />
                 </div>
             }
         }

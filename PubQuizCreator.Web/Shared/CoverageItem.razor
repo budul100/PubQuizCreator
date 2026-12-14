@@ -1,0 +1,25 @@
+@if (NavigateToQuestions)
+{
+    <a href="/questions?categoryId=@Item.Category.Id&showUsed=false"
+       class="@BadgeClass text-decoration-none"
+       style="@BadgeStyle cursor: pointer;">
+        <span class="text-truncate">@Item.Category.Name</span>
+        <span class="@CountClass" style="opacity: 1;">@CountContent</span>
+    </a>
+}
+else if (OnCategorySelected.HasDelegate)
+{
+    <span class="@BadgeClass"
+          style="@BadgeStyle cursor: pointer;"
+          @onclick="() => OnCategorySelected.InvokeAsync(Item.Category.Id)">
+        <span class="text-truncate">@Item.Category.Name</span>
+        <span class="@CountClass" style="opacity: 1;">@CountContent</span>
+    </span>
+}
+else
+{
+    <span class="@BadgeClass" style="@BadgeStyle">
+        <span class="text-truncate">@Item.Category.Name</span>
+        <span class="@CountClass" style="opacity: 1;">@CountContent</span>
+    </span>
+}

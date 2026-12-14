@@ -39,13 +39,17 @@
                     var badgeClass = sq.Distance < Constants.SimilarityThresholdHigh ? "bg-danger" : "bg-warning text-dark";
                     var label = sq.Distance < Constants.SimilarityThresholdHigh ? "very similar" : "similar";
 
-                    <div class="border rounded p-2 mb-2 @borderClass">
-                        <div class="small fw-semibold">@sq.TextShort</div>
+                    <a class="d-block border rounded p-2 mb-2 text-reset text-decoration-none @borderClass"
+                       href="/questions/@sq.Id/edit"
+                       target="_blank"
+                       rel="noopener"
+                       title="Open in a new tab">
+                        <div class="small fw-semibold">@sq.TextShort <span class="oi oi-external-link text-muted" /></div>
                         <div class="small text-muted">→ @sq.Answer</div>
                         <div class="text-end mt-1">
                             <span class="badge @badgeClass">@label</span>
                         </div>
-                    </div>
+                    </a>
                 }
             }
         }

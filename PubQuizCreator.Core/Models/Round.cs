@@ -1,10 +1,12 @@
-﻿namespace PubQuizCreator.Core.Models;
+namespace PubQuizCreator.Core.Models;
 
 public class Round
 {
     #region Public Properties
 
     public Guid Id { get; set; } = Guid.NewGuid();
+
+    public bool IsTiebreaker { get; set; }
 
     public int Position { get; set; }
 

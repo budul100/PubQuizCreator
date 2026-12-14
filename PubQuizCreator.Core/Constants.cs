@@ -71,6 +71,9 @@ public static class Constants
     // Name of the answer shape
     public const string TemplateShapeAnswer = "Answer";
 
+    // Name of the optional answer note shape
+    public const string TemplateShapeAnswerDescription = "AnswerDescription";
+
     // Name of the content shape
     public const string TemplateShapeMedia = "Media";
 

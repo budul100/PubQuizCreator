@@ -19,9 +19,9 @@ public partial class Index
     private IdeaFilter filterMode = IdeaFilter.All;
     private bool isLoading = true;
     private (Guid IdeaId, Guid? OldCategoryId)? lastAssignment;
+    private bool onlyTimeSensitive;
     private Idea[] paged = [];
-    private string searchText = "";
-    private bool sortAscending = false;
+    private IdeaSort sort = IdeaSort.Newest;
     private Timer? undoTimer;
 
     #endregion Private Fields
@@ -31,7 +31,18 @@ public partial class Index
     [SupplyParameterFromQuery(Name = "categoryId")]
     public Guid? InitialCategoryId { get; set; }
 
+    [SupplyParameterFromQuery(Name = "uncategorized")]
+    public bool InitialUncategorized { get; set; }
+
     #endregion Public Properties
+
+    #region Private Properties
+
+    private Category? SelectedCategory => filterMode == IdeaFilter.Specific
+        ? categories.FirstOrDefault(c => c.Id == filterCategoryId)
+        : null;
+
+    #endregion Private Properties
 
     #region Public Methods
 
@@ -50,10 +61,14 @@ public partial class Index
     {
         StateService.SetPageTitle("Ideas");
 
-        searchText = StateService.IdeasSearchText;
-        sortAscending = StateService.IdeasSortAscending;
+        onlyTimeSensitive = StateService.IdeasOnlyTimeSensitive;
+        sort = StateService.IdeasSort;
 
-        if (InitialCategoryId.HasValue
+        if (InitialUncategorized)
+        {
+            filterMode = IdeaFilter.Uncategorized;
+        }
+        else if (InitialCategoryId.HasValue
             && InitialCategoryId != Guid.Empty)
         {
             filterMode = IdeaFilter.Specific;
@@ -97,12 +112,9 @@ public partial class Index
                 IdeaFilter.Specific => i.CategoryId == filterCategoryId,
                 _ => true
             })
-            .Where(i => string.IsNullOrWhiteSpace(searchText)
-                   || i.Text.Contains(searchText, StringComparison.OrdinalIgnoreCase));
+            .Where(i => !onlyTimeSensitive || i.IsTimeSensitive);
 
-        filtered = sortAscending
-            ? currents.OrderByDescending(i => i.IsTimeSensitive).ThenBy(i => i.CreatedAt).ToArray()
-            : currents.OrderByDescending(i => i.IsTimeSensitive).ThenByDescending(i => i.CreatedAt).ToArray();
+        filtered = Sort(currents);
 
         currentPage = 1;
         ApplyPaging();
@@ -163,6 +175,10 @@ public partial class Index
         _ => "all"
     };
 
+    private string GetSortClass(IdeaSort value) => sort == value
+        ? "active"
+        : "";
+
     private void OnCategoryChanged(ChangeEventArgs e)
     {
         var val = e.Value?.ToString();
@@ -207,17 +223,39 @@ public partial class Index
 
     private void SaveFilterState()
     {
-        StateService.IdeasSearchText = searchText;
-        StateService.IdeasSortAscending = sortAscending;
+        StateService.IdeasOnlyTimeSensitive = onlyTimeSensitive;
+        StateService.IdeasSort = sort;
         StateService.IdeasSelectedCategory = filterMode == IdeaFilter.Specific
             ? filterCategoryId ?? Guid.Empty
             : Guid.Empty;
     }
 
-    private void SetSearch(string text)
+    private void SetSort(IdeaSort value)
     {
-        searchText = text;
+        sort = value;
+
+        // A new seed only on request, so the list does not jump while ideas are edited
+        if (value == IdeaSort.Random)
+        {
+            StateService.IdeasShuffleSeed = Random.Shared.Next();
+        }
+
         ApplyFilter();
+    }
+
+    // Time-sensitive ideas stay on top in every sort order
+    private Idea[] Sort(IEnumerable<Idea> ideas)
+    {
+        var urgentFirst = ideas.OrderByDescending(i => i.IsTimeSensitive);
+
+        var result = sort switch
+        {
+            IdeaSort.Oldest => urgentFirst.ThenBy(i => i.CreatedAt),
+            IdeaSort.Random => urgentFirst.ThenBy(i => HashCode.Combine(i.Id, StateService.IdeasShuffleSeed)),
+            _ => urgentFirst.ThenByDescending(i => i.CreatedAt)
+        };
+
+        return result.ToArray();
     }
 
     private async Task ToggleTimeSensitiveAsync(Guid id, bool value)

@@ -1,4 +1,4 @@
-﻿using Pgvector;
+using Pgvector;
 using PubQuizCreator.Core.Types;
 
 namespace PubQuizCreator.Core.Models;
@@ -11,6 +11,8 @@ public class Question
 
     public string Answer { get; set; } = "";
 
+    public string AnswerDescription { get; set; } = "";
+
     public Category? Category { get; set; }
 
     public Guid? CategoryId { get; set; }
@@ -22,6 +24,8 @@ public class Question
     public Vector? Embedding { get; set; }
 
     public Guid Id { get; set; } = Guid.NewGuid();
+
+    public bool IsTimeSensitive { get; set; } = false;
 
     public bool IsUnusable { get; set; } = false;
 

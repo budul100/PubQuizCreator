@@ -7,6 +7,7 @@ using PubQuizCreator.Core.Models;
 using PubQuizCreator.Core.Types;
 using PubQuizCreator.Services.App;
 using PubQuizCreator.Services.Content;
+using PubQuizCreator.Services.Helpers;
 using Drawing = DocumentFormat.OpenXml.Drawing;
 
 namespace PubQuizCreator.Services.Export;
@@ -101,9 +102,14 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                     titleFormat: titleFormat,
                     position: slot.Position.ToString());
 
+                // Quotes are converted for the slides only, the stored texts stay as entered
+                var questionText = Typography.ToGermanQuotes(question.Text);
+                var answer = Typography.ToGermanQuotes(question.Answer);
+                var answerDescription = Typography.ToGermanQuotes(question.AnswerDescription);
+
                 var description = GetDescription(
-                    questionText: question.Text,
-                    description: question.Description);
+                    questionText: questionText,
+                    description: Typography.ToGermanQuotes(question.Description));
 
                 var nextTitle = nextSlot != null
                     ? GetTitle(
@@ -113,8 +119,9 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
 
                 var notes = GetSpeakerNotes(
                     description: description,
+                    answerDescription: answerDescription,
                     nextTitle: nextTitle,
-                    nextQuestionText: nextSlot?.Question?.Text);
+                    nextQuestionText: Typography.ToGermanQuotes(nextSlot?.Question?.Text));
 
                 SetShapeText(
                     slidePart: clonedSlide,
@@ -124,7 +131,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                 SetShapeText(
                     slidePart: clonedSlide,
                     shapeName: Constants.TemplateShapeQuestion,
-                    text: question.Text);
+                    text: questionText);
 
                 SetShapeText(
                     slidePart: clonedSlide,
@@ -134,7 +141,14 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                 SetShapeText(
                     slidePart: clonedSlide,
                     shapeName: Constants.TemplateShapeAnswer,
-                    text: question.Answer);
+                    text: answer);
+
+                // Cleared if there is no note, so the placeholder text of the template never shows up
+                SetShapeText(
+                    slidePart: clonedSlide,
+                    shapeName: Constants.TemplateShapeAnswerDescription,
+                    text: answerDescription,
+                    clearIfEmpty: true);
 
                 SetSpeakerNotes(
                     presentationPart: presentationPart,
@@ -438,9 +452,22 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         return newSlidePart;
     }
 
-    private static string GetSpeakerNotes(string description, string? nextTitle, string? nextQuestionText)
+    private static string GetSpeakerNotes(string description, string answerDescription, string? nextTitle,
+        string? nextQuestionText)
     {
         var builder = new StringBuilder(description.TrimEnd());
+
+        if (!string.IsNullOrWhiteSpace(answerDescription))
+        {
+            if (builder.Length > 0)
+            {
+                builder.AppendLine();
+                builder.AppendLine();
+            }
+
+            builder.AppendLine("Answer notes:");
+            builder.Append(answerDescription.TrimEnd());
+        }
 
         // Preview of the next question only, the answer is intentionally omitted
         if (!string.IsNullOrWhiteSpace(nextQuestionText))
@@ -636,9 +663,9 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         }
     }
 
-    private static void SetShapeText(SlidePart slidePart, string shapeName, string? text)
+    private static void SetShapeText(SlidePart slidePart, string shapeName, string? text, bool clearIfEmpty = false)
     {
-        if (slidePart.Slide == null || string.IsNullOrEmpty(text))
+        if (slidePart.Slide == null || (string.IsNullOrEmpty(text) && !clearIfEmpty))
         {
             return;
         }
@@ -669,7 +696,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
             newRun.Append(runProps);
         }
 
-        newRun.Append(new Drawing.Text(text));
+        newRun.Append(new Drawing.Text(text ?? string.Empty));
         newPara.Append(newRun);
         txBody.Append(newPara);
     }

@@ -24,6 +24,9 @@ public partial class CoverageCard
 
     [Parameter] public EventCallback<Guid> OnCategorySelected { get; set; }
 
+    // Category the page is filtered by, shown separately on top
+    [Parameter] public Category? SelectedCategory { get; set; }
+
     [Inject] public StateService StateService { get; set; } = null!;
 
     #endregion Public Properties
@@ -31,9 +34,12 @@ public partial class CoverageCard
     #region Private Properties
 
     private IEnumerable<Coverage> DisplayItems => coverage
+        .Where(c => c.Category.Id != SelectedCategory?.Id)
         .OrderBy(c => c.IsCoveredQuestions)
         .ThenByDescending(c => c.QuestionsOpen)
         .ThenBy(c => c.Category.Name);
+
+    private Coverage? SelectedItem => coverage.FirstOrDefault(c => c.Category.Id == SelectedCategory?.Id);
 
     #endregion Private Properties
 

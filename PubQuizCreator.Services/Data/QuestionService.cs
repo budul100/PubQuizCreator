@@ -156,7 +156,8 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
         }
 
         return await query
-            .OrderByDescending(q => q.CreatedAt)
+            .OrderByDescending(q => q.IsTimeSensitive)
+            .ThenByDescending(q => q.CreatedAt)
             .WithoutEmbedding()
             .AsNoTracking().ToArrayAsync(ct);
     }
@@ -173,7 +174,7 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
     }
 
     public async Task<(List<QuestionEntry> Items, int TotalCount)> GetPagedAsync(int page, int pageSize,
-        CategoryFilter filterMode, Guid? categoryId, bool showUsed, string? search, CancellationToken ct = default)
+        CategoryFilter filterMode, Guid? categoryId, bool showUsed, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
@@ -193,15 +194,6 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
         if (!showUsed && filterMode != CategoryFilter.Unusable)
         {
             query = query.WhereUnused(db.RoundSlots);
-        }
-
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var pattern = LikePattern.Contains(search);
-
-            query = query.Where(q => EF.Functions.ILike(q.Text, pattern)
-                || EF.Functions.ILike(q.Description, pattern)
-                || EF.Functions.ILike(q.Answer, pattern));
         }
 
         // --- Count (before paging) ---
@@ -281,9 +273,11 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, IEmbeddi
         existing.Text = question.Text;
         existing.Description = question.Description;
         existing.Answer = question.Answer;
+        existing.AnswerDescription = question.AnswerDescription;
         existing.CategoryId = question.CategoryId;
         existing.MediaFile = question.MediaFile;
         existing.MediaType = question.MediaType;
+        existing.IsTimeSensitive = question.IsTimeSensitive;
         existing.IsUnusable = question.IsUnusable;
         existing.AllowReuse = question.AllowReuse;
 

@@ -87,9 +87,13 @@ public class PrintService(IConfiguration configuration)
                 ? Colors.White
                 : Colors.Grey.Lighten4;
 
-            var questionText = FormatQuestion(
+            var questionText = FormatEntry(
                 text: slot.Question?.Text,
                 description: slot.Question?.Description);
+
+            var answerText = FormatEntry(
+                text: slot.Question?.Answer,
+                description: slot.Question?.AnswerDescription);
 
             var mediaCode = GetMediaCode(slot.Question?.MediaType);
 
@@ -99,11 +103,11 @@ public class PrintService(IConfiguration configuration)
             table.Cell().Background(background).PaddingVertical(5).AlignCenter().Text(mediaCode);
             table.Cell().Background(background).BorderRight(1).BorderColor(Colors.Grey.Lighten2);
             table.Cell().Background(background).Padding(5).Text(index.ToString());
-            table.Cell().Background(background).Padding(5).Text(slot.Question?.Answer ?? "—");
+            table.Cell().Background(background).Padding(5).Text(answerText);
         }
     }
 
-    private static string FormatQuestion(string? text, string? description)
+    private static string FormatEntry(string? text, string? description)
     {
         var hasText = !string.IsNullOrWhiteSpace(text);
         var hasDescription = !string.IsNullOrWhiteSpace(description);

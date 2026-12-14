@@ -7,6 +7,10 @@
         </div>
         <div style="flex: 1; min-width: 0;">
             <div class="fw-semibold small">
+                @if (Entry.Question.IsTimeSensitive)
+                {
+                    <UrgentBadge />
+                }
                 @* stretched-link makes the whole entry clickable, the media link lies above it *@
                 <a class="stretched-link text-reset text-decoration-none"
                    href="/questions/@Entry.Question.Id/edit?returnUrl=@Uri.EscapeDataString(ReturnUrl)">@Entry.Question.Text</a>

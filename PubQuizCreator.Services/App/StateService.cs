@@ -35,11 +35,13 @@ public class StateService(IHttpClientFactory httpClientFactory, IConfiguration c
 
     #region Public Properties
 
-    public string IdeasSearchText { get; set; } = "";
+    public bool IdeasOnlyTimeSensitive { get; set; }
 
     public Guid IdeasSelectedCategory { get; set; } = Guid.Empty;
 
-    public bool IdeasSortAscending { get; set; } = false;
+    public int IdeasShuffleSeed { get; set; }
+
+    public IdeaSort IdeasSort { get; set; } = IdeaSort.Newest;
 
     public bool OllamaOnline { get; private set; }
 
@@ -50,8 +52,6 @@ public class StateService(IHttpClientFactory httpClientFactory, IConfiguration c
     public CategoryFilter QuestionsFilterMode { get; set; } = CategoryFilter.All;
 
     public int QuestionsPage { get; set; } = 1;
-
-    public string QuestionsSearchText { get; set; } = "";
 
     public bool QuestionsShowHidden { get; set; }
 

@@ -1,6 +1,10 @@
 @if (Question != null)
 {
     <div class="small fw-semibold">
+        @if (Question?.IsTimeSensitive == true)
+        {
+            <UrgentBadge />
+        }
         @Question?.Text
         <MediaLink MediaFile="@Question.MediaFile" MediaType="Question.MediaType" />
     </div>

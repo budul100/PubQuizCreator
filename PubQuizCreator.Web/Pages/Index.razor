@@ -1,4 +1,4 @@
-﻿@page "/"
+@page "/"
 @inject IdeaService IdeaService
 @inject QuestionService QuestionService
 @inject QuizService QuizService
@@ -20,14 +20,23 @@ else
         <div class="col-12 col-lg-4">
             <div class="card h-100">
 
-                <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
-                    <span>Available Ideas</span>
+                <div class="card-header fw-semibold d-flex align-items-center gap-2 position-relative">
+                    @* stretched-link makes the whole header clickable, badge and button lie above it *@
+                    <a class="stretched-link text-reset text-decoration-none" href="/ideas">
+                        Available Ideas <span class="oi oi-chevron-right small text-muted" />
+                    </a>
                     @if (ideasUnassigned > 0)
                     {
-                        <span class="badge bg-warning text-dark" title="Ideas without category">
+                        <a class="badge bg-warning text-dark text-decoration-none position-relative ms-auto"
+                           style="z-index: 2;"
+                           href="/ideas?uncategorized=true"
+                           title="Show ideas without category">
                             @ideasUnassigned uncategorized
-                        </span>
+                        </a>
                     }
+                    <a class="btn btn-primary btn-sm position-relative @(ideasUnassigned > 0 ? "" : "ms-auto")"
+                       style="z-index: 2;"
+                       href="/ideas/new">+ Capture idea</a>
                 </div>
 
                 <div class="card-body p-0">
@@ -47,11 +56,6 @@ else
                     }
                 </div>
 
-                <div class="card-footer d-flex gap-2">
-                    <a class="btn btn-outline-primary btn-sm" href="/ideas">Open ideas</a>
-                    <a class="btn btn-primary btn-sm ms-auto" href="/ideas/new">+ Capture idea</a>
-                </div>
-
             </div>
         </div>
 
@@ -60,8 +64,10 @@ else
 
             <div class="card h-100">
 
-                <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
-                    <span>Available Questions</span>
+                <div class="card-header fw-semibold position-relative">
+                    <a class="stretched-link text-reset text-decoration-none" href="/questions">
+                        Available Questions <span class="oi oi-chevron-right small text-muted" />
+                    </a>
                 </div>
 
                 <div class="card-body p-0">
@@ -81,10 +87,6 @@ else
                     }
                 </div>
 
-                <div class="card-footer">
-                    <a class="btn btn-outline-primary btn-sm" href="/questions">Open questions</a>
-                </div>
-
             </div>
         </div>
 
@@ -93,11 +95,15 @@ else
 
             <div class="card h-100">
 
-                <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
-                    <span>Next Quiz</span>
+                <div class="card-header fw-semibold position-relative">
+                    <a class="stretched-link text-reset text-decoration-none" href="/quizzes">
+                        Next Quiz <span class="oi oi-chevron-right small text-muted" />
+                    </a>
                 </div>
 
-                <div class="card-body" style="cursor: pointer;" @onclick='() => Nav.NavigateTo($"/quizzes/{nextQuiz?.Id}")'>
+                <div class="card-body"
+                     style="@(nextQuiz == null ? "" : "cursor: pointer;")"
+                     @onclick="OpenNextQuiz">
                     @if (nextQuiz == null)
                     {
                         <p class="text-muted mb-0">No upcoming quizzes.</p>
@@ -143,20 +149,6 @@ else
                         {
                             <TalliesList Tallies="nextTallies"/>
                         }
-                    }
-                </div>
-
-                <div class="card-footer">
-                    @if (nextQuiz == null)
-                    {
-                        <a class="btn btn-outline-primary btn-sm" href="/quizzes">Open quizzes</a>
-                    }
-                    else
-                    {
-                        <a class="btn btn-outline-primary btn-sm"
-                           href="/quizzes/@nextQuiz.Id">
-                            Open quiz
-                        </a>
                     }
                 </div>
 

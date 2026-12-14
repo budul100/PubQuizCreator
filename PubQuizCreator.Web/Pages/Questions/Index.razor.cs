@@ -19,7 +19,6 @@ public partial class Index
     private bool initialized = false;
     private bool isLoading = true;
     private Guid? lastCategoryId;
-    private string searchText = "";
     private bool showHidden = false;
     private bool showUsed = false;
     private int totalCount = 0;
@@ -35,6 +34,10 @@ public partial class Index
     #endregion Public Properties
 
     #region Private Properties
+
+    private Category? SelectedCategory => filterMode == CategoryFilter.Specific
+        ? categories.FirstOrDefault(c => c.Id == filterCategoryId)
+        : null;
 
     private IEnumerable<Category> VisibleCategories => !showHidden
         ? categories.Where(c => !c.IsHidden).ToArray()
@@ -65,7 +68,6 @@ public partial class Index
         }
 
         currentPage = StateService.QuestionsPage;
-        searchText = StateService.QuestionsSearchText;
         showHidden = StateService.QuestionsShowHidden;
         showUsed = InitialShowUsed || StateService.QuestionsShowUsed;
 
@@ -102,7 +104,9 @@ public partial class Index
         }
 
         showUsed = InitialShowUsed;
+        currentPage = 1;
 
+        SetFilterState();
         await ReloadAsync();
     }
 
@@ -193,8 +197,7 @@ public partial class Index
             pageSize: Constants.PageSizeList,
             filterMode: effectiveMode,
             categoryId: filterCategoryId,
-            showUsed: showUsed,
-            search: searchText);
+            showUsed: showUsed);
 
         isLoading = false;
     }
@@ -204,15 +207,8 @@ public partial class Index
         StateService.QuestionsCategoryId = filterCategoryId;
         StateService.QuestionsFilterMode = filterMode;
         StateService.QuestionsPage = currentPage;
-        StateService.QuestionsSearchText = searchText;
         StateService.QuestionsShowHidden = showHidden;
         StateService.QuestionsShowUsed = showUsed;
-    }
-
-    private async Task SetSearchAsync(string text)
-    {
-        searchText = text;
-        await ApplyFilterAsync();
     }
 
     private async Task ToggleReuseAsync(Guid id, bool value)

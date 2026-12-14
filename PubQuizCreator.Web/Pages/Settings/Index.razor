@@ -1,4 +1,4 @@
-﻿@page "/settings"
+@page "/settings"
 @using PubQuizCreator.Services.App
 @using PubQuizCreator.Services.Content
 @inject SettingsService SettingsService
@@ -39,7 +39,9 @@ else
                 <input class="form-control" type="number" @bind="settings.TextShortWarnLength" />
             </div>
             <div>
-                <label class="form-label mb-1">AI check URL</label>
+                <label class="form-label mb-1">
+                    AI check URL <span class="text-muted small">(Opens a new tab)</span>
+                </label>
                 <input class="form-control" @bind="settings.AiUrl" />
             </div>
             <div>

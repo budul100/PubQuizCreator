@@ -129,6 +129,23 @@ else
 
                 <div class="flex-grow-1"></div>
 
+                @if (!isLocked)
+                {
+                    <div class="form-check form-switch flex-shrink-0 mb-0"
+                         title="Tiebreaker round (estimation questions)"
+                         @onclick:stopPropagation="true"
+                         @onmousedown:stopPropagation="true">
+                        <input class="form-check-input" type="checkbox" id="tiebreaker-@r.Id"
+                               checked="@r.IsTiebreaker"
+                               @onchange="e => SaveRoundTiebreakerAsync(r, e.Value is true)" />
+                        <label class="form-check-label small" for="tiebreaker-@r.Id">Tiebreaker</label>
+                    </div>
+                }
+                else if (r.IsTiebreaker)
+                {
+                    <span class="badge bg-info text-dark flex-shrink-0">Tiebreaker</span>
+                }
+
                 <SlotBadge Open="openSlots" Total="totalSlots" />
 
                 @* Remove-round button: only visible when not locked and round is empty *@
@@ -175,10 +192,6 @@ else
                     {
                         var s = slot;
 
-                        var editUrl = s.Question != null
-                            ? $"/questions/{s.Question.Id}/edit?returnUrl=/quizzes/{Id}"
-                            : null;
-
                         var catColor = s.Category?.ColorHex ?? "#95a5a6";
                         var catName = s.Category?.Name ?? "— no category —";
 
@@ -216,12 +229,14 @@ else
                                         @s.Position
                                     </span>
 
-                                    <div style="width: 120px; flex-shrink: 0; min-width: 0;"
+                                    @* The column widens while editing, otherwise the select is squeezed to its arrow *@
+                                    <div style="@(!isLocked && editCategorySlot?.Id == s.Id ? "" : "width: 120px;") flex-shrink: 0; min-width: 0;"
                                          @onclick:stopPropagation="true">
                                         @if (!isLocked && editCategorySlot?.Id == s.Id)
                                         {
                                             <CategorySelector 
                                                 Categories="categories"
+                                                CssClass=""
                                                 @bind-SelectedCategoryId="editCategorySlotCategoryId"
                                                 ConfirmLabel="Save"
                                                 OnConfirm="() => SaveCategoryAsync(s.Id)"
@@ -246,7 +261,8 @@ else
 
                                 @* Center: question text *@
                                 <div style="flex: 1; min-width: 0; cursor: @textCursor;"
-                                     @onclick="async () => { if (!isLocked) { if (editUrl != null) Nav.NavigateTo(editUrl); else await OpenPickerAsync(s); } }"
+                                     title="@(!isLocked && s.Question != null ? "Change assigned question" : null)"
+                                     @onclick="async () => await OpenPickerAsync(s)"
                                      @onclick:stopPropagation="true">
                                     @if (s.Question != null)
                                     {
@@ -265,9 +281,8 @@ else
                                         @if (s.Question != null)
                                         {
                                             <button class="btn btn-outline-secondary btn-sm"
-                                                    title="Reassign"
-                                                    @onclick="async () => await OpenPickerAsync(s)"
-                                                    @onclick:stopPropagation="true">
+                                                    title="Edit question"
+                                                    @onclick="() => EditQuestion(s.Question.Id)">
                                                 <span class="oi oi-pencil" />
                                             </button>
                                             <button class="btn btn-warning btn-sm"

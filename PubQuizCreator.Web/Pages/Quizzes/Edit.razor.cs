@@ -192,6 +192,11 @@ public partial class Edit
         await ReloadAsync();
     }
 
+    private void EditQuestion(Guid questionId)
+    {
+        Nav.NavigateTo($"/questions/{questionId}/edit?returnUrl=/quizzes/{Id}");
+    }
+
     private void OpenAddSlot(Round round, int afterPosition)
     {
         if (IsLocked)
@@ -318,6 +323,19 @@ public partial class Edit
         }
 
         await QuizService.UpdatePropsAsync(quiz.Id, quiz.Title, quiz.Date);
+    }
+
+    private async Task SaveRoundTiebreakerAsync(Round round, bool isTiebreaker)
+    {
+        if (IsLocked)
+        {
+            return;
+        }
+
+        round.IsTiebreaker = isTiebreaker;
+        await QuizService.UpdateRoundTiebreakerAsync(
+            roundId: round.Id,
+            isTiebreaker: isTiebreaker);
     }
 
     private async Task SaveRoundTitleAsync(Round round, string? newTitle)

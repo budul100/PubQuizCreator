@@ -85,6 +85,8 @@ public partial class Edit
                 question.MediaType = q.MediaType;
                 question.IsUnusable = q.IsUnusable;
                 question.AllowReuse = q.AllowReuse;
+                question.AnswerDescription = q.AnswerDescription;
+                question.IsTimeSensitive = q.IsTimeSensitive;
                 question.Description = q.Description;
                 originalMediaFile = q.MediaFile;
             }
@@ -148,6 +150,7 @@ public partial class Edit
         }
 
         question.CategoryId = idea.CategoryId;
+        question.IsTimeSensitive = idea.IsTimeSensitive;
         question.MediaFile = idea.MediaFile;
         question.MediaType = idea.MediaType;
         originalMediaFile = idea.MediaFile;
@@ -422,6 +425,11 @@ public partial class Edit
     private void SetAnswer(string text)
     {
         question.Answer = text;
+    }
+
+    private void SetAnswerDescription(string text)
+    {
+        question.AnswerDescription = text;
     }
 
     private void SetTextLong(string text)

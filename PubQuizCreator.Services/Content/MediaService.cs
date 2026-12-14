@@ -39,6 +39,20 @@ public class MediaService(SettingsService settingsService)
         }
     }
 
+    // Mirrors the conditions of the media endpoint, so a link is only offered if it can be served
+    public bool IsAvailable(string? fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return false;
+        }
+
+        var safeFileName = Path.GetFileName(fileName);
+
+        return IsExtensionAllowed(safeFileName)
+            && File.Exists(Path.Combine(storagePath, safeFileName));
+    }
+
     public async Task<byte[]> LoadAsync(string fileName, CancellationToken ct = default)
     {
         var fullPath = Path.Combine(

@@ -66,7 +66,8 @@ public class SearchService(IDbContextFactory<AppDbContext> dbFactory, IEmbedding
             filter: filter)
             .Where(q => EF.Functions.ILike(q.Text, pattern)
                 || EF.Functions.ILike(q.Description, pattern)
-                || EF.Functions.ILike(q.Answer, pattern));
+                || EF.Functions.ILike(q.Answer, pattern)
+                || EF.Functions.ILike(q.AnswerDescription, pattern));
 
         // A processed idea already became a question, so it counts as used
         var ideaQuery = db.Ideas

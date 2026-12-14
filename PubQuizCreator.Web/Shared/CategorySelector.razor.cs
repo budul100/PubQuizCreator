@@ -11,6 +11,8 @@ public partial class CategorySelector
 
     [Parameter] public string ConfirmLabel { get; set; } = "Add";
 
+    [Parameter] public string CssClass { get; set; } = "card-body border-top border-bottom";
+
     [Parameter] public EventCallback OnCancel { get; set; }
 
     [Parameter] public EventCallback OnConfirm { get; set; }

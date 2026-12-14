@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using PubQuizCreator.Core.Models;
 
 namespace PubQuizCreator.Web.Helpers;
@@ -26,6 +26,7 @@ internal static class QuizExtensions
                 .Select(r => new
                 {
                     position = r.Position,
+                    isTiebreaker = r.IsTiebreaker,
                     questions = r.Slots
                         .OrderBy(s => s.Position)
                         .Select(s => new
@@ -35,6 +36,7 @@ internal static class QuizExtensions
                             text = s.Question?.Text,
                             description = s.Question?.Description,
                             answer = s.Question?.Answer,
+                            answerDescription = s.Question?.AnswerDescription,
                         })
                 })
         };

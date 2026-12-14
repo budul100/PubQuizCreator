@@ -71,4 +71,16 @@ public partial class Index
     }
 
     #endregion Protected Methods
+
+    #region Private Methods
+
+    private void OpenNextQuiz()
+    {
+        if (nextQuiz != null)
+        {
+            Nav.NavigateTo($"/quizzes/{nextQuiz.Id}");
+        }
+    }
+
+    #endregion Private Methods
 }

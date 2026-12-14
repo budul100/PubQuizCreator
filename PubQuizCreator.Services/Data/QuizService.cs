@@ -426,6 +426,15 @@ public class QuizService(IDbContextFactory<AppDbContext> dbFactory)
                 .SetProperty(q => q.Date, date), ct);
     }
 
+    public async Task UpdateRoundTiebreakerAsync(Guid roundId, bool isTiebreaker, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+
+        await db.Rounds
+            .Where(r => r.Id == roundId)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.IsTiebreaker, isTiebreaker), ct);
+    }
+
     public async Task UpdateRoundTitleAsync(Guid roundId, string? title, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);

@@ -36,11 +36,13 @@ public static class QuestionExtensions
             {
                 AllowReuse = q.AllowReuse,
                 Answer = q.Answer,
+                AnswerDescription = q.AnswerDescription,
                 Category = q.Category,
                 CategoryId = q.CategoryId,
                 CreatedAt = q.CreatedAt,
                 Description = q.Description,
                 Id = q.Id,
+                IsTimeSensitive = q.IsTimeSensitive,
                 IsUnusable = q.IsUnusable,
                 MediaFile = q.MediaFile,
                 MediaType = q.MediaType,
