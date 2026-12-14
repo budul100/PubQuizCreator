@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using PubQuizCreator.Core.Models;
+using PubQuizCreator.Core.Types;
 using PubQuizCreator.Web.Helpers;
 using PubQuizCreator.Web.Shared.Main;
 
@@ -24,6 +25,8 @@ public partial class Edit
     private Question[] pickerAll = [];
     private Question[] pickerFiltered = [];
     private RoundSlot? pickerSlot;
+    private TiebreakerFilter pickerTiebreaker = TiebreakerFilter.All;
+    private HashSet<Guid> pickerTiebreakerIds = [];
     private Quiz? quiz;
     private UnidirectionalInput? searchInput;
     private string searchText = string.Empty;
@@ -67,6 +70,10 @@ public partial class Edit
 
     #region Private Methods
 
+    private static bool IsInSelection(Round round, TiebreakerFilter filter) =>
+        filter == TiebreakerFilter.All
+        || round.IsTiebreaker == (filter == TiebreakerFilter.Only);
+
     private async Task AddEmptyRoundAsync()
     {
         if (IsLocked)
@@ -94,6 +101,8 @@ public partial class Edit
     private void ApplyFilter()
     {
         pickerFiltered = pickerAll
+            .Where(q => pickerTiebreaker == TiebreakerFilter.All
+                || pickerTiebreakerIds.Contains(q.Id) == (pickerTiebreaker == TiebreakerFilter.Only))
             .Where(q => string.IsNullOrWhiteSpace(searchText)
                 || q.Text.Contains(searchText, StringComparison.OrdinalIgnoreCase)
                 || q.Answer.Contains(searchText, StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -197,6 +206,19 @@ public partial class Edit
         Nav.NavigateTo($"/questions/{questionId}/edit?returnUrl=/quizzes/{Id}");
     }
 
+    private bool IsSelectionActive(TiebreakerFilter filter)
+    {
+        var expected = quiz!.Rounds
+            .Where(r => r.Slots.Count > 0
+                && IsInSelection(
+                    round: r,
+                    filter: filter))
+            .Select(r => r.Id).ToArray();
+
+        return expected.Length > 0
+            && expected.ToHashSet().SetEquals(SelectedRoundIds);
+    }
+
     private void OpenAddSlot(Round round, int afterPosition)
     {
         if (IsLocked)
@@ -219,6 +241,7 @@ public partial class Edit
         pickerSlot = slot;
         pickerAll = [];
         pickerFiltered = [];
+        pickerTiebreaker = TiebreakerFilter.All;
         searchText = string.Empty;
 
         StateHasChanged();
@@ -231,6 +254,7 @@ public partial class Edit
             await searchInput.FocusAsync();
         }
 
+        pickerTiebreakerIds = [.. await QuestionService.GetTiebreakerIdsAsync()];
         pickerAll = await QuestionService.GetAvailableAsync(slot.CategoryId);
 
         ApplyFilter();
@@ -347,6 +371,23 @@ public partial class Edit
 
         round.Title = newTitle;
         await QuizService.UpdateRoundTitleAsync(round.Id, newTitle);
+    }
+
+    private void SelectRounds(TiebreakerFilter filter)
+    {
+        foreach (var round in quiz!.Rounds)
+        {
+            if (IsInSelection(
+                round: round,
+                filter: filter))
+            {
+                deselectedRoundIds.Remove(round.Id);
+            }
+            else
+            {
+                deselectedRoundIds.Add(round.Id);
+            }
+        }
     }
 
     private void SetSearch(string text)

@@ -60,6 +60,22 @@ else
                     && selectedIds.Length == quiz.Rounds.Count(r => r.Slots.Count > 0);
             }
 
+            @if (quiz.Rounds.Any(r => r.IsTiebreaker))
+            {
+                <div class="btn-group">
+                    <button class="btn btn-sm btn-outline-secondary @(IsSelectionActive(TiebreakerFilter.Only) ? "active" : "")"
+                            title="Select tiebreaker rounds only"
+                            @onclick="() => SelectRounds(TiebreakerFilter.Only)">
+                        Tiebreaker
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary @(IsSelectionActive(TiebreakerFilter.Without) ? "active" : "")"
+                            title="Select all rounds except tiebreakers"
+                            @onclick="() => SelectRounds(TiebreakerFilter.Without)">
+                        Regular
+                    </button>
+                </div>
+            }
+
             <button class="btn btn-sm btn-outline-secondary"
                     title="@(allSelected ? "Deselect all rounds" : "Select all rounds")"
                     @onclick="ToggleAllRounds">
@@ -327,6 +343,15 @@ else
                                     </span>
                                     <button class="btn-close btn-sm" @onclick="() => pickerSlot = null" />
                                 </div>
+
+                                <select class="form-select form-select-sm w-auto mb-2"
+                                        aria-label="Tiebreaker rounds"
+                                        @bind="pickerTiebreaker"
+                                        @bind:after="ApplyFilter">
+                                    <option value="@TiebreakerFilter.All">All questions</option>
+                                    <option value="@TiebreakerFilter.Only">Used in tiebreaker</option>
+                                    <option value="@TiebreakerFilter.Without">Never in tiebreaker</option>
+                                </select>
 
                                 <UnidirectionalInput 
                                     @ref="searchInput"

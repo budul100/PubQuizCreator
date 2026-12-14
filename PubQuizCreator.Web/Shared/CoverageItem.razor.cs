@@ -21,7 +21,7 @@ public partial class CoverageItem
 
     #region Private Properties
 
-    private string BadgeClass => "badge d-flex align-items-center justify-content-between gap-2 w-100";
+    private static string BadgeClass => "badge d-flex align-items-center justify-content-between gap-2 w-100";
 
     private string BadgeStyle
     {
