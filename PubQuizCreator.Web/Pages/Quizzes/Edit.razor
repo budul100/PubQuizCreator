@@ -20,29 +20,39 @@ else
     @* Convenience flag used throughout this template *@
     var isLocked = quiz.IsCompleted;
 
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    @* The title is editable, so it is passed as TitleSuffix instead of the plain Title text *@
+    <PageHeader Title="">
+        <TitleSuffix>
+            <InlineEdit 
+                Value="@quiz.Title"
+                IsReadOnly="@isLocked"
+                OnConfirm="async v => { quiz.Title = v ?? string.Empty; await SaveHeaderAsync(); }"
+                InputStyle="max-width: 400px;"
+                LabelStyle="font-size: 1.5rem; font-weight: 500;" />
+        </TitleSuffix>
+        <ChildContent>
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <DateEdit 
+                    Value="@quiz.Date"
+                    IsReadOnly="@isLocked"
+                    OnConfirm="async d => { quiz.Date = d; await SaveHeaderAsync(); }"
+                    LabelStyle="color: #6c757d;" />
 
-        <InlineEdit 
-            Value="@quiz.Title"
-            IsReadOnly="@isLocked"
-            OnConfirm="async v => { quiz.Title = v ?? string.Empty; await SaveHeaderAsync(); }"
-            InputStyle="max-width: 400px;"
-            LabelStyle="font-weight: 600;" />
+                <button class="btn btn-sm text-nowrap @(isLocked ? "btn-success" : "btn-outline-secondary")"
+                        @onclick="ToggleCompletedAsync">
+                    @(isLocked ? "✓ Completed" : "Mark as completed")
+                </button>
+            </div>
+        </ChildContent>
+    </PageHeader>
 
-        <DateEdit 
-            Value="@quiz.Date"
-            IsReadOnly="@isLocked"
-            OnConfirm="async d => { quiz.Date = d; await SaveHeaderAsync(); }"
-            LabelStyle="color: #6c757d;" />
+    var allCollapsed = quiz.Rounds.All(r => AppState.RoundsCollapsed.Contains(r.Id));
+    var selectedIds = SelectedRoundIds;
+    var allSelected = selectedIds.Length > 0
+        && selectedIds.Length == quiz.Rounds.Count(r => r.Slots.Count > 0);
 
-        <button class="btn btn-sm @(isLocked ? "btn-success" : "btn-outline-secondary")"
-                @onclick="ToggleCompletedAsync">
-            @(isLocked ? "✓ Completed" : "Mark as completed")
-        </button>
-
-        @{
-            var allCollapsed = quiz.Rounds.All(r => AppState.RoundsCollapsed.Contains(r.Id));
-        }
+    @* Toolbar: view and selection on the left, exports on the right *@
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
 
         <button class="btn btn-sm btn-outline-secondary"
                 title="@(allCollapsed ? "Expand all rounds" : "Collapse all rounds")"
@@ -50,44 +60,35 @@ else
             @(allCollapsed ? "▼ Expand all" : "▶ Collapse all")
         </button>
 
-        <div class="w-100 d-sm-none"></div>
+        <button class="btn btn-sm btn-outline-secondary"
+                title="@(allSelected ? "Deselect all rounds" : "Select all rounds")"
+                @onclick="ToggleAllRounds">
+            @(allSelected ? "☐ Deselect all" : "☑ Select all")
+        </button>
 
-        <div class="d-flex gap-2 ms-auto flex-shrink-0 align-items-center">
+        @if (quiz.Rounds.Any(r => r.IsTiebreaker))
+        {
+            <div class="btn-group">
+                <button class="btn btn-sm btn-outline-secondary @(IsSelectionActive(TiebreakerFilter.Only) ? "active" : "")"
+                        title="Select tiebreaker rounds only"
+                        @onclick="() => SelectRounds(TiebreakerFilter.Only)">
+                    Tiebreaker
+                </button>
+                <button class="btn btn-sm btn-outline-secondary @(IsSelectionActive(TiebreakerFilter.Without) ? "active" : "")"
+                        title="Select all rounds except tiebreakers"
+                        @onclick="() => SelectRounds(TiebreakerFilter.Without)">
+                    Regular
+                </button>
+            </div>
+        }
 
-            @{
-                var selectedIds = SelectedRoundIds;
-                var allSelected = selectedIds.Length > 0
-                    && selectedIds.Length == quiz.Rounds.Count(r => r.Slots.Count > 0);
-            }
-
-            @if (quiz.Rounds.Any(r => r.IsTiebreaker))
-            {
-                <div class="btn-group">
-                    <button class="btn btn-sm btn-outline-secondary @(IsSelectionActive(TiebreakerFilter.Only) ? "active" : "")"
-                            title="Select tiebreaker rounds only"
-                            @onclick="() => SelectRounds(TiebreakerFilter.Only)">
-                        Tiebreaker
-                    </button>
-                    <button class="btn btn-sm btn-outline-secondary @(IsSelectionActive(TiebreakerFilter.Without) ? "active" : "")"
-                            title="Select all rounds except tiebreakers"
-                            @onclick="() => SelectRounds(TiebreakerFilter.Without)">
-                        Regular
-                    </button>
-                </div>
-            }
-
-            <button class="btn btn-sm btn-outline-secondary"
-                    title="@(allSelected ? "Deselect all rounds" : "Select all rounds")"
-                    @onclick="ToggleAllRounds">
-                @(allSelected ? "☐ Deselect all" : "☑ Select all")
-            </button>
-
+        <div class="ms-auto">
             <ExportButton 
                 QuizId="Id"
                 SelectedRoundIds="selectedIds"
                 AvailableTemplates="availableTemplates" />
-
         </div>
+
     </div>
 
     @* Rounds *@
