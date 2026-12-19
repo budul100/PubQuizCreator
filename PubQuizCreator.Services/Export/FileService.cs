@@ -167,6 +167,14 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                     slidePart: clonedSlide,
                     text: notes);
 
+                // Without audio the shape and its animation must go, otherwise the template sound would play
+                if (!hasAudio)
+                {
+                    RemoveAudioShape(
+                        slidePart: clonedSlide,
+                        shapeName: names.ShapeAudio);
+                }
+
                 if (hasImage || hasAudio)
                 {
                     await TryAttachMediaAsync(
@@ -175,6 +183,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                         mediaFileName: question.MediaFile!,
                         mediaType: question.MediaType,
                         mediaShape: names.ShapeMedia,
+                        audioShape: names.ShapeAudio,
                         ct: ct);
                 }
 
@@ -305,6 +314,13 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         return notesPart;
     }
 
+    private static Picture? FindPictureByName(Slide slide, string name)
+    {
+        return slide.Descendants<Picture>()
+            .FirstOrDefault(pic => pic.NonVisualPictureProperties?
+                .NonVisualDrawingProperties?.Name?.Value == name);
+    }
+
     private static Shape? FindShapeByName(Slide slide, string name)
     {
         return slide.Descendants<Shape>()
@@ -324,6 +340,24 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
             ".wav" => "audio/wav",
             _ => "audio/mpeg"
         };
+    }
+
+    private static (string? AudioRelId, string? MediaRelId) GetAudioRelIds(Picture picture)
+    {
+        var properties = picture.NonVisualPictureProperties?
+            .ApplicationNonVisualDrawingProperties;
+
+        // PowerPoint stores the sound twice: as audio link and as media embed (2010+)
+        var audioRelId = properties?
+            .GetFirstChild<Drawing.AudioFromFile>()?.Link?.Value;
+
+        var mediaRelId = properties?
+            .Descendants<DocumentFormat.OpenXml.Office2010.PowerPoint.Media>()
+            .FirstOrDefault()?.Embed?.Value;
+
+        return (
+            string.IsNullOrEmpty(audioRelId) ? null : audioRelId,
+            string.IsNullOrEmpty(mediaRelId) ? null : mediaRelId);
     }
 
     private static string GetDescription(string? questionText, string? description)
@@ -600,6 +634,158 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         presentation.Save();
     }
 
+    // Removes the entries of a shape from the animation sequence, a dangling shape reference makes PowerPoint repair the file
+    private static void RemoveAnimations(Slide slide, uint shapeId)
+    {
+        var timing = slide.GetFirstChild<Timing>();
+
+        if (timing is null)
+        {
+            return;
+        }
+
+        var targets = timing.Descendants<ShapeTarget>()
+            .Where(t => t.ShapeId?.Value == shapeId.ToString()).ToArray();
+
+        foreach (var target in targets)
+        {
+            // Media node, which sits directly below the root list of the timing
+            if (target.Ancestors<Audio>().FirstOrDefault() is { } audio)
+            {
+                audio.Remove();
+
+                continue;
+            }
+
+            var effect = target.Ancestors<ParallelTimeNode>()
+                .FirstOrDefault(p => p.CommonTimeNode?.PresetClass?.HasValue == true);
+
+            if (effect?.Parent is null)
+            {
+                continue;
+            }
+
+            var current = effect.Parent;
+            effect.Remove();
+
+            // Empty click groups are removed as well, the main sequence itself stays
+            while (current is ChildTimeNodeList list
+                && !list.HasChildren
+                && list.Parent is CommonTimeNode node
+                && node.NodeType?.Value != TimeNodeValues.MainSequence
+                && node.Parent is ParallelTimeNode owner)
+            {
+                current = owner.Parent;
+                owner.Remove();
+            }
+        }
+    }
+
+    private static void RemoveAudioShape(SlidePart slidePart, string shapeName)
+    {
+        var slide = slidePart.Slide;
+        var picture = slide is null
+            ? null
+            : FindPictureByName(
+                slide: slide,
+                name: shapeName);
+
+        if (slide is null || picture is null)
+        {
+            return;
+        }
+
+        var shapeId = picture.NonVisualPictureProperties?.NonVisualDrawingProperties?.Id?.Value;
+
+        if (shapeId.HasValue)
+        {
+            RemoveAnimations(
+                slide: slide,
+                shapeId: shapeId.Value);
+        }
+
+        var (audioRelId, mediaRelId) = GetAudioRelIds(picture);
+
+        picture.Remove();
+
+        foreach (var relId in new[] { audioRelId, mediaRelId }.OfType<string>().Distinct())
+        {
+            if (slidePart.DataPartReferenceRelationships.Any(r => r.Id == relId))
+            {
+                slidePart.DeleteReferenceRelationship(relId);
+            }
+        }
+    }
+
+    // Replaces the sound of the audio shape of the template and keeps its position in the animation sequence
+    private static bool ReplaceAudio(PresentationDocument document, SlidePart slidePart, byte[] audioBytes,
+        string fileName, string shapeName)
+    {
+        var slide = slidePart.Slide;
+        var picture = slide is null
+            ? null
+            : FindPictureByName(
+                slide: slide,
+                name: shapeName);
+
+        if (picture is null)
+        {
+            return false;
+        }
+
+        var (audioRelId, mediaRelId) = GetAudioRelIds(picture);
+        var firstRelId = audioRelId ?? mediaRelId;
+
+        if (firstRelId is null)
+        {
+            return false;
+        }
+
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        var contentType = GetAudioContentType(extension);
+
+        var current = slidePart.DataPartReferenceRelationships
+            .FirstOrDefault(r => r.Id == firstRelId)?.DataPart;
+
+        using var stream = new MemoryStream(audioBytes);
+
+        // Same type: the existing part is overwritten
+        if (current is MediaDataPart existing
+            && existing.ContentType == contentType)
+        {
+            existing.FeedData(stream);
+
+            return true;
+        }
+
+        // Other type: a new part with fitting type and extension takes over the relationship IDs of the template
+        var replacement = document.CreateMediaDataPart(
+            contentType: contentType,
+            extension: extension);
+
+        replacement.FeedData(stream);
+
+        if (audioRelId is not null)
+        {
+            slidePart.DeleteReferenceRelationship(audioRelId);
+
+            slidePart.AddAudioReferenceRelationship(
+                mediaDataPart: replacement,
+                id: audioRelId);
+        }
+
+        if (mediaRelId is not null)
+        {
+            slidePart.DeleteReferenceRelationship(mediaRelId);
+
+            slidePart.AddMediaReferenceRelationship(
+                mediaDataPart: replacement,
+                id: mediaRelId);
+        }
+
+        return true;
+    }
+
     private static void ReplaceMediaImage(SlidePart slidePart, byte[] imageBytes, string fileName, string mediaShape)
     {
         var slide = slidePart.Slide;
@@ -871,7 +1057,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
     }
 
     private async Task TryAttachMediaAsync(PresentationDocument document, SlidePart slidePart, string mediaFileName,
-        MediaType mediaType, string mediaShape, CancellationToken ct)
+        MediaType mediaType, string mediaShape, string audioShape, CancellationToken ct)
     {
         try
         {
@@ -881,11 +1067,24 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
 
             if (mediaType == MediaType.Audio)
             {
-                AddBackgroundAudio(
+                var isReplaced = ReplaceAudio(
                     document: document,
                     slidePart: slidePart,
                     audioBytes: mediaBytes,
-                    fileName: mediaFileName);
+                    fileName: mediaFileName,
+                    shapeName: audioShape);
+
+                if (!isReplaced)
+                {
+                    exportNotifier.Warn(
+                        $"No audio shape \"{audioShape}\" with a sound found in the template slide, the audio starts with the slide instead: {mediaFileName}");
+
+                    AddBackgroundAudio(
+                        document: document,
+                        slidePart: slidePart,
+                        audioBytes: mediaBytes,
+                        fileName: mediaFileName);
+                }
             }
             else
             {

@@ -60,6 +60,7 @@ public class SettingsService(IConfiguration configuration)
         {
             ShapeAnswer = OrDefault(configured.ShapeAnswer, Constants.TemplateShapeAnswer),
             ShapeAnswerDescription = OrDefault(configured.ShapeAnswerDescription, Constants.TemplateShapeAnswerDescription),
+            ShapeAudio = OrDefault(configured.ShapeAudio, Constants.TemplateShapeAudio),
             ShapeMedia = OrDefault(configured.ShapeMedia, Constants.TemplateShapeMedia),
             ShapeQuestion = OrDefault(configured.ShapeQuestion, Constants.TemplateShapeQuestion),
             ShapeQuestionDescription = OrDefault(configured.ShapeQuestionDescription, Constants.TemplateShapeQuestionDescription),

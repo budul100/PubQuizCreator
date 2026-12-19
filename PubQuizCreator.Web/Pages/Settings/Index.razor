@@ -179,13 +179,19 @@ else
                                placeholder="@Constants.TemplateShapeAnswerDescription" />
                     </div>
                     <div class="col-md-4">
+                        <label class="form-label mb-1 small">Audio</label>
+                        <input class="form-control font-monospace" @bind="settings.Placeholders.ShapeAudio"
+                               placeholder="@Constants.TemplateShapeAudio" />
+                    </div>
+                    <div class="col-md-4">
                         <label class="form-label mb-1 small">Media (image / video)</label>
                         <input class="form-control font-monospace" @bind="settings.Placeholders.ShapeMedia"
                                placeholder="@Constants.TemplateShapeMedia" />
                     </div>
                 </div>
                 <div class="form-text">
-                    Audio needs no placeholder: it plays in the background of the question slide.
+                    The audio shape belongs on the question slide. Its sound is replaced and it plays at its position in the
+                    animation sequence of the template. Without such a shape, the audio starts with the slide.
                 </div>
             </div>
         </div>

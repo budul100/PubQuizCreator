@@ -77,6 +77,9 @@ public static class Constants
     // Default name of the optional answer note shape. Can be overridden in the settings.
     public const string TemplateShapeAnswerDescription = "AnswerDescription";
 
+    // Default name of the audio shape, which holds the sound and its animation in the template. Can be overridden in the settings.
+    public const string TemplateShapeAudio = "Audio";
+
     // Default name of the content shape. Can be overridden in the settings.
     public const string TemplateShapeMedia = "Media";
 
