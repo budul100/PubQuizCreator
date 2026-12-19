@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using PubQuizCreator.Core.Models;
 
@@ -18,10 +19,14 @@ internal static class QuizExtensions
 
     public static byte[] CreateJson(this Quiz quiz, IEnumerable<Round> rounds)
     {
+        var date = quiz.Date.ToString(
+            format: "yyyy-MM-dd",
+            provider: CultureInfo.InvariantCulture);
+
         var export = new
         {
             title = quiz.Title,
-            date = quiz.Date.ToString("yyyy-MM-dd"),
+            date,
             rounds = rounds
                 .Select(r => new
                 {
@@ -33,10 +38,10 @@ internal static class QuizExtensions
                         {
                             position = s.Position,
                             category = s.Category?.Name,
-                            text = s.Question?.Text,
-                            description = s.Question?.Description,
+                            question = s.Question?.Text,
+                            questionDescription = s.Question?.Description,
                             answer = s.Question?.Answer,
-                            answerDescription = s.Question?.AnswerDescription,
+                            answerDescription = s.Question?.AnswerDescription
                         })
                 })
         };
