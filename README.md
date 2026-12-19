@@ -136,7 +136,10 @@ Shape names are **case-sensitive**. Rename shapes using PowerPoint's **Selection
 | `Question`            | Short question text                                                   |
 | `QuestionDescription` | Extended description / notes                                          |
 | `Answer`              | Answer text                                                           |
+| `AnswerDescription`   | Optional answer notes, left empty if the question has none            |
 | `Media`               | Picture/media placeholder for attached image, audio, or video         |
+
+The question and answer notes are also written to the speaker notes of each slide.
 
 ---
 
