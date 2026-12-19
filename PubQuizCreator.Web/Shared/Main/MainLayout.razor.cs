@@ -8,6 +8,8 @@ public partial class MainLayout
 {
     #region Private Fields
 
+    private const string AppName = "Pub Quiz Creator";
+
     private readonly CancellationTokenSource cts = new();
 
     private string currentPath = "";
@@ -15,6 +17,15 @@ public partial class MainLayout
     private PeriodicTimer? timer;
 
     #endregion Private Fields
+
+    #region Private Properties
+
+    // Browser tab title: "<app name> - <page title>", just the app name as long as a page sets no title
+    private string DocumentTitle => string.IsNullOrWhiteSpace(StateService.PageTitle)
+        ? AppName
+        : $"{AppName} - {StateService.PageTitle}";
+
+    #endregion Private Properties
 
     #region Public Methods
 
