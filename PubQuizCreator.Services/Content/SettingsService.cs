@@ -49,6 +49,27 @@ public class SettingsService(IConfiguration configuration)
 
     public string GetPathTemplates() => GetFolder("Export:TemplatesPath");
 
+    public Placeholders GetPlaceholders()
+    {
+        var configured = configuration
+            .GetSection("Export:Placeholders")
+            .Get<Placeholders>() ?? new();
+
+        // Blank entries fall back to the defaults, so a cleared field can never break the export
+        return new()
+        {
+            ShapeAnswer = OrDefault(configured.ShapeAnswer, Constants.TemplateShapeAnswer),
+            ShapeAnswerDescription = OrDefault(configured.ShapeAnswerDescription, Constants.TemplateShapeAnswerDescription),
+            ShapeMedia = OrDefault(configured.ShapeMedia, Constants.TemplateShapeMedia),
+            ShapeQuestion = OrDefault(configured.ShapeQuestion, Constants.TemplateShapeQuestion),
+            ShapeQuestionDescription = OrDefault(configured.ShapeQuestionDescription, Constants.TemplateShapeQuestionDescription),
+            ShapeTitle = OrDefault(configured.ShapeTitle, Constants.TemplateShapeTitle),
+            SlideAnswer = OrDefault(configured.SlideAnswer, Constants.TemplateSlideAnswer),
+            SlideMedia = OrDefault(configured.SlideMedia, Constants.TemplateSlideMedia),
+            SlideQuestion = OrDefault(configured.SlideQuestion, Constants.TemplateSlideQuestion)
+        };
+    }
+
     public IEnumerable<string> GetPptxTemplateNames()
     {
         return configuration
@@ -79,6 +100,7 @@ public class SettingsService(IConfiguration configuration)
             AiUrl = configuration["Quiz:AiUrl"] ?? "",
             PrintFontSizeDefault = configuration.GetValue("Print:FontSizeDefault", 8f),
             PrintFontSizeHeader = configuration.GetValue("Print:FontSizeHeader", 11f),
+            Placeholders = GetPlaceholders(),
             PptxTemplates = GetPptxTemplateNames().ToList(),
             TextShortWarnLength = configuration.GetValue("Quiz:TextShortWarnLength", Constants.TextShortWarnLength),
             TitleFormat = configuration["Export:TitleFormat"] ?? "Question {position}"
@@ -92,7 +114,8 @@ public class SettingsService(IConfiguration configuration)
             Export = new
             {
                 settings.TitleFormat,
-                settings.PptxTemplates
+                settings.PptxTemplates,
+                settings.Placeholders
             },
 
             Quiz = new
@@ -139,6 +162,13 @@ public class SettingsService(IConfiguration configuration)
     #endregion Public Methods
 
     #region Private Methods
+
+    private static string OrDefault(string? value, string fallback)
+    {
+        return string.IsNullOrWhiteSpace(value)
+            ? fallback
+            : value.Trim();
+    }
 
     private string GetFolder(string configKey)
     {

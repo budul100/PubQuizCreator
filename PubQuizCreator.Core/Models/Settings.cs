@@ -1,4 +1,4 @@
-﻿namespace PubQuizCreator.Core.Models;
+namespace PubQuizCreator.Core.Models;
 
 public class Settings
 {
@@ -7,6 +7,8 @@ public class Settings
     public string AiPrompt { get; set; } = "";
 
     public string AiUrl { get; set; } = "";
+
+    public Placeholders Placeholders { get; set; } = new();
 
     public List<string> PptxTemplates { get; set; } = [];
 

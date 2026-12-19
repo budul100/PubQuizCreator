@@ -1,4 +1,5 @@
 @page "/settings"
+@using PubQuizCreator.Core
 @using PubQuizCreator.Services.App
 @using PubQuizCreator.Services.Content
 @inject SettingsService SettingsService
@@ -35,8 +36,12 @@ else
         <div class="card-header fw-semibold">Quiz</div>
         <div class="card-body d-flex flex-column gap-2">
             <div>
-                <label class="form-label mb-1">TextShort Warn Length</label>
-                <input class="form-control" type="number" @bind="settings.TextShortWarnLength" />
+                <label class="form-label mb-1">Question Text Warning Length</label>
+                <input class="form-control" type="number" min="0" @bind="settings.TextShortWarnLength" />
+                <div class="form-text">
+                    Recommended maximum number of characters for the question text on a slide.
+                    Longer texts trigger a warning.
+                </div>
             </div>
             <div>
                 <label class="form-label mb-1">
@@ -109,6 +114,78 @@ else
                 </div>
                 <div class="form-text">
                     Each uploaded file appears as a selectable template when exporting a round.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Placeholders *@
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">Template Placeholders</div>
+        <div class="card-body d-flex flex-column gap-3">
+            <div class="form-text mt-0">
+                Names of the slides and shapes the export looks for in a PPTX template.
+                Shape names are shown in the Selection Pane of PowerPoint.
+                An empty field uses the default.
+            </div>
+
+            <div>
+                <label class="form-label mb-1 fw-semibold">Slides</label>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label class="form-label mb-1 small">Question</label>
+                        <input class="form-control font-monospace" @bind="settings.Placeholders.SlideQuestion"
+                               placeholder="@Constants.TemplateSlideQuestion" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label mb-1 small">Media (image)</label>
+                        <input class="form-control font-monospace" @bind="settings.Placeholders.SlideMedia"
+                               placeholder="@Constants.TemplateSlideMedia" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label mb-1 small">Answer</label>
+                        <input class="form-control font-monospace" @bind="settings.Placeholders.SlideAnswer"
+                               placeholder="@Constants.TemplateSlideAnswer" />
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <label class="form-label mb-1 fw-semibold">Shapes</label>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label class="form-label mb-1 small">Title</label>
+                        <input class="form-control font-monospace" @bind="settings.Placeholders.ShapeTitle"
+                               placeholder="@Constants.TemplateShapeTitle" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label mb-1 small">Question</label>
+                        <input class="form-control font-monospace" @bind="settings.Placeholders.ShapeQuestion"
+                               placeholder="@Constants.TemplateShapeQuestion" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label mb-1 small">Question note</label>
+                        <input class="form-control font-monospace" @bind="settings.Placeholders.ShapeQuestionDescription"
+                               placeholder="@Constants.TemplateShapeQuestionDescription" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label mb-1 small">Answer</label>
+                        <input class="form-control font-monospace" @bind="settings.Placeholders.ShapeAnswer"
+                               placeholder="@Constants.TemplateShapeAnswer" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label mb-1 small">Answer note</label>
+                        <input class="form-control font-monospace" @bind="settings.Placeholders.ShapeAnswerDescription"
+                               placeholder="@Constants.TemplateShapeAnswerDescription" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label mb-1 small">Media (image)</label>
+                        <input class="form-control font-monospace" @bind="settings.Placeholders.ShapeMedia"
+                               placeholder="@Constants.TemplateShapeMedia" />
+                    </div>
+                </div>
+                <div class="form-text">
+                    Audio needs no placeholder: it plays in the background of the question slide.
                 </div>
             </div>
         </div>

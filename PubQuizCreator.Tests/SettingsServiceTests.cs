@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using PubQuizCreator.Core;
 using PubQuizCreator.Services.Content;
 using Xunit;
 
@@ -57,6 +58,48 @@ public class SettingsServiceTests
         var result = SettingsService.GetPathOverride(configuration);
 
         Assert.Equal(Path.Combine(AppContext.BaseDirectory, "config/custom.json"), result);
+    }
+
+    [Fact]
+    public void GetPlaceholders_BlankEntry_FallsBackToDefault()
+    {
+        var service = new SettingsService(CreateConfiguration(("Export:Placeholders:ShapeTitle", "   ")));
+
+        var result = service.GetPlaceholders();
+
+        Assert.Equal(Constants.TemplateShapeTitle, result.ShapeTitle);
+    }
+
+    [Fact]
+    public void GetPlaceholders_Configured_ReturnsConfiguredNames()
+    {
+        var service = new SettingsService(CreateConfiguration(
+            ("Export:Placeholders:ShapeQuestion", "Frage"),
+            ("Export:Placeholders:SlideAnswer", "Antwort")));
+
+        var result = service.GetPlaceholders();
+
+        Assert.Equal("Frage", result.ShapeQuestion);
+        Assert.Equal("Antwort", result.SlideAnswer);
+        Assert.Equal(Constants.TemplateSlideQuestion, result.SlideQuestion);
+    }
+
+    [Fact]
+    public void GetPlaceholders_NotConfigured_ReturnsDefaults()
+    {
+        var service = new SettingsService(CreateConfiguration());
+
+        var result = service.GetPlaceholders();
+
+        Assert.Equal(Constants.TemplateShapeAnswer, result.ShapeAnswer);
+        Assert.Equal(Constants.TemplateShapeAnswerDescription, result.ShapeAnswerDescription);
+        Assert.Equal(Constants.TemplateShapeMedia, result.ShapeMedia);
+        Assert.Equal(Constants.TemplateShapeQuestion, result.ShapeQuestion);
+        Assert.Equal(Constants.TemplateShapeQuestionDescription, result.ShapeQuestionDescription);
+        Assert.Equal(Constants.TemplateShapeTitle, result.ShapeTitle);
+        Assert.Equal(Constants.TemplateSlideAnswer, result.SlideAnswer);
+        Assert.Equal(Constants.TemplateSlideMedia, result.SlideMedia);
+        Assert.Equal(Constants.TemplateSlideQuestion, result.SlideQuestion);
     }
 
     [Fact]
@@ -134,6 +177,7 @@ public class SettingsServiceTests
         Assert.Equal(8f, result.PrintFontSizeDefault);
         Assert.Equal(11f, result.PrintFontSizeHeader);
         Assert.Equal(100, result.TextShortWarnLength);
+        Assert.Equal(Constants.TemplateSlideQuestion, result.Placeholders.SlideQuestion);
         Assert.Equal("Question {position}", result.TitleFormat);
         Assert.Empty(result.PptxTemplates);
     }

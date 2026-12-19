@@ -2,7 +2,6 @@ using System.IO.Compression;
 using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Presentation;
-using PubQuizCreator.Core;
 using PubQuizCreator.Core.Models;
 using PubQuizCreator.Core.Types;
 using PubQuizCreator.Services.App;
@@ -14,6 +13,16 @@ namespace PubQuizCreator.Services.Export;
 
 public class FileService(MediaService mediaService, SettingsService settingsService, ExportNotifier exportNotifier)
 {
+    #region Private Fields
+
+    // Size of the invisible audio shape in EMU (about 0.33 inch)
+    private const int AudioIconSize = 304800;
+
+    // 1x1 transparent PNG
+    private const string IconBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==";
+
+    #endregion Private Fields
+
     #region Public Methods
 
     public async Task<byte[]> ExportAsync(Round round, string templatePath, CancellationToken ct)
@@ -45,12 +54,13 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                 value: "template.main",
                 comparisonType: StringComparison.OrdinalIgnoreCase);
 
+            var names = settingsService.GetPlaceholders();
             var slideParts = GetOrderedSlideParts(presentationPart);
             var templateMap = MapTemplateSlides(slideParts);
 
-            var questionTemplate = templateMap.GetValueOrDefault(Constants.TemplateSlideQuestion);
-            var mediaTemplate = templateMap.GetValueOrDefault(Constants.TemplateSlideMedia);
-            var answerTemplate = templateMap.GetValueOrDefault(Constants.TemplateSlideAnswer);
+            var questionTemplate = templateMap.GetValueOrDefault(names.SlideQuestion);
+            var mediaTemplate = templateMap.GetValueOrDefault(names.SlideMedia);
+            var answerTemplate = templateMap.GetValueOrDefault(names.SlideAnswer);
 
             var titleFormat = settingsService.GetFormatTitle();
             var slideIndex = 0;
@@ -67,18 +77,20 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                 var question = slot.Question!;
                 var nextSlot = i + 1 < slots.Length ? slots[i + 1] : null;
 
-                // Videos cannot be embedded into the slide, so they are skipped with a hint
-                var hasMedia = !string.IsNullOrWhiteSpace(question.MediaFile)
-                    && question.MediaType is MediaType.Image or MediaType.Audio;
+                var hasFile = !string.IsNullOrWhiteSpace(question.MediaFile);
 
-                if (!string.IsNullOrWhiteSpace(question.MediaFile)
-                    && question.MediaType == MediaType.Video)
+                // Only images use the media template, audio is added to the question slide as background sound
+                var hasImage = hasFile && question.MediaType == MediaType.Image;
+                var hasAudio = hasFile && question.MediaType == MediaType.Audio;
+
+                // Videos cannot be embedded into the slide, so they are skipped with a hint
+                if (hasFile && question.MediaType == MediaType.Video)
                 {
                     exportNotifier.Warn(
                         $"Video is not supported in the PowerPoint export and was skipped: {question.MediaFile}");
                 }
 
-                var sourceTemplate = (hasMedia ? mediaTemplate : default)
+                var sourceTemplate = (hasImage ? mediaTemplate : default)
                     ?? questionTemplate
                     ?? answerTemplate;
 
@@ -125,28 +137,28 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
 
                 SetShapeText(
                     slidePart: clonedSlide,
-                    shapeName: Constants.TemplateShapeTitle,
+                    shapeName: names.ShapeTitle,
                     text: title);
 
                 SetShapeText(
                     slidePart: clonedSlide,
-                    shapeName: Constants.TemplateShapeQuestion,
+                    shapeName: names.ShapeQuestion,
                     text: questionText);
 
                 SetShapeText(
                     slidePart: clonedSlide,
-                    shapeName: Constants.TemplateShapeQuestionDescription,
+                    shapeName: names.ShapeQuestionDescription,
                     text: description);
 
                 SetShapeText(
                     slidePart: clonedSlide,
-                    shapeName: Constants.TemplateShapeAnswer,
+                    shapeName: names.ShapeAnswer,
                     text: answer);
 
                 // Cleared if there is no note, so the placeholder text of the template never shows up
                 SetShapeText(
                     slidePart: clonedSlide,
-                    shapeName: Constants.TemplateShapeAnswerDescription,
+                    shapeName: names.ShapeAnswerDescription,
                     text: answerDescription,
                     clearIfEmpty: true);
 
@@ -155,12 +167,14 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                     slidePart: clonedSlide,
                     text: notes);
 
-                if (hasMedia)
+                if (hasImage || hasAudio)
                 {
                     await TryAttachMediaAsync(
+                        document: doc,
                         slidePart: clonedSlide,
                         mediaFileName: question.MediaFile!,
                         mediaType: question.MediaType,
+                        mediaShape: names.ShapeMedia,
                         ct: ct);
                 }
 
@@ -174,7 +188,8 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                 presentationPart: presentationPart,
                 originalOrder: slideParts,
                 templateMap: templateMap,
-                questionSlides: newSlides);
+                questionSlides: newSlides,
+                names: names);
 
             presentationPart.Presentation?.Save();
         }
@@ -297,6 +312,20 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                 .NonVisualDrawingProperties?.Name?.Value == name);
     }
 
+    private static string GetAudioContentType(string extension)
+    {
+        return extension switch
+        {
+            ".aac" => "audio/aac",
+            ".flac" => "audio/flac",
+            ".m4a" => "audio/mp4",
+            ".mp3" => "audio/mpeg",
+            ".ogg" or ".opus" => "audio/ogg",
+            ".wav" => "audio/wav",
+            _ => "audio/mpeg"
+        };
+    }
+
     private static string GetDescription(string? questionText, string? description)
     {
         var builder = new StringBuilder();
@@ -401,8 +430,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                 id: hypRel.Id);
         }
 
-        // 6. Give every cloned slide its own copy of the media data parts. A shared part would let the
-        // audio replacement of one slide overwrite the audio of all other slides.
+        // 6. Give every cloned slide its own copy of the media data parts, so slides never share one part.
         // The audio and media relationships of a slide point to the same source part and share one copy.
         var mediaCopies = new Dictionary<MediaDataPart, MediaDataPart>();
 
@@ -512,7 +540,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
     }
 
     private static void RebuildSlideOrder(PresentationPart presentationPart, SlidePart[] originalOrder,
-        Dictionary<string, SlidePart> templateMap, List<SlidePart> questionSlides)
+        Dictionary<string, SlidePart> templateMap, List<SlidePart> questionSlides, Placeholders names)
     {
         var presentation = presentationPart.Presentation;
         var slideIdList = presentation?.SlideIdList
@@ -520,9 +548,9 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
 
         var templateSlideNames = new[]
         {
-            Constants.TemplateSlideQuestion,
-            Constants.TemplateSlideMedia,
-            Constants.TemplateSlideAnswer
+            names.SlideQuestion,
+            names.SlideMedia,
+            names.SlideAnswer
         };
 
         var slidesToRemove = templateSlideNames
@@ -572,71 +600,13 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         presentation.Save();
     }
 
-    private static void ReplaceMediaAudio(SlidePart slidePart, byte[] audioBytes)
-    {
-        var slide = slidePart.Slide;
-        if (slide == null)
-        {
-            return;
-        }
-
-        // 1. Locate only the placeholder picture shape designated for media
-        var mediaPic = slide.Descendants<Picture>()
-            .FirstOrDefault(pic => pic.NonVisualPictureProperties?
-                .NonVisualDrawingProperties?.Name?.Value == Constants.TemplateShapeMedia);
-
-        if (mediaPic == null)
-        {
-            return;
-        }
-
-        // 2. Resolve the relationship ID pointing to the target audio data part
-        var appNonVisualProps = mediaPic.NonVisualPictureProperties?
-            .ApplicationNonVisualDrawingProperties;
-
-        var audioRelId = appNonVisualProps?
-            .GetFirstChild<Drawing.AudioFromFile>()?.Link?.Value;
-
-        // Check PowerPoint 2010+ media extension if AudioFromFile is not present
-        if (string.IsNullOrEmpty(audioRelId))
-        {
-            var mediaElement = appNonVisualProps?
-                .Descendants<DocumentFormat.OpenXml.Office2010.PowerPoint.Media>()
-                .FirstOrDefault();
-
-            audioRelId = mediaElement?.Embed?.Value;
-        }
-
-        if (string.IsNullOrEmpty(audioRelId))
-        {
-            return;
-        }
-
-        // 3. Find the matching relationship and update only its data stream
-        var targetRel = slidePart.DataPartReferenceRelationships
-            .FirstOrDefault(rel => rel.Id == audioRelId);
-
-        if (targetRel?.DataPart is MediaDataPart targetMediaPart)
-        {
-            using var ms = new MemoryStream(audioBytes);
-            targetMediaPart.FeedData(ms);
-        }
-        else if (slidePart.TryGetPartById(audioRelId, out var directPart))
-        {
-            // Fallback for presentations embedding audio via direct Part reference
-            using var ms = new MemoryStream(audioBytes);
-            using var stream = directPart.GetStream(FileMode.Create);
-            ms.CopyTo(stream);
-        }
-    }
-
-    private static void ReplaceMediaImage(SlidePart slidePart, byte[] imageBytes, string fileName)
+    private static void ReplaceMediaImage(SlidePart slidePart, byte[] imageBytes, string fileName, string mediaShape)
     {
         var slide = slidePart.Slide;
 
         var mediaPic = slide?.Descendants<Picture>()
             .FirstOrDefault(pic => pic.NonVisualPictureProperties?
-                .NonVisualDrawingProperties?.Name?.Value == Constants.TemplateShapeMedia);
+                .NonVisualDrawingProperties?.Name?.Value == mediaShape);
 
         if (mediaPic?.BlipFill?.Blip is not { Embed.Value: { } relId } blip)
         {
@@ -752,8 +722,156 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         commonData?.Name = slideName;
     }
 
-    private async Task TryAttachMediaAsync(SlidePart slidePart, string mediaFileName, MediaType mediaType,
-        CancellationToken ct)
+    // Adds the audio as an invisible shape that starts automatically with the slide and is hidden during the show
+    private void AddBackgroundAudio(PresentationDocument document, SlidePart slidePart, byte[] audioBytes,
+        string fileName)
+    {
+        var slide = slidePart.Slide;
+        var shapeTree = slide?.CommonSlideData?.ShapeTree;
+
+        if (slide is null || shapeTree is null)
+        {
+            return;
+        }
+
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+
+        var audioPart = document.CreateMediaDataPart(
+            contentType: GetAudioContentType(extension),
+            extension: extension);
+
+        using (var audioStream = new MemoryStream(audioBytes))
+        {
+            audioPart.FeedData(audioStream);
+        }
+
+        // PowerPoint expects the audio link (a:audioFile) and the media embed (p14:media) on the same part
+        var audioRelId = slidePart.AddAudioReferenceRelationship(mediaDataPart: audioPart).Id;
+        var mediaRelId = slidePart.AddMediaReferenceRelationship(mediaDataPart: audioPart).Id;
+
+        // A transparent pixel serves as the poster frame, so nothing shows up in the editor either
+        var iconPart = slidePart.AddImagePart("image/png");
+
+        using (var iconStream = new MemoryStream(Convert.FromBase64String(IconBase64)))
+        {
+            iconPart.FeedData(iconStream);
+        }
+
+        var iconRelId = slidePart.GetIdOfPart(iconPart);
+
+        var shapeId = slide.Descendants<NonVisualDrawingProperties>()
+            .Select(p => p.Id?.Value ?? 0U)
+            .DefaultIfEmpty(1U)
+            .Max() + 1;
+
+        var slideSize = document.PresentationPart?.Presentation?.SlideSize;
+        var slideWidth = slideSize?.Cx?.Value ?? 12192000;
+        var slideHeight = slideSize?.Cy?.Value ?? 6858000;
+
+        var x = slideWidth - AudioIconSize;
+        var y = slideHeight - AudioIconSize;
+
+        shapeTree.Append(new Picture($$"""
+            <p:pic xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+              <p:nvPicPr>
+                <p:cNvPr id="{{shapeId}}" name="Background audio"><a:hlinkClick r:id="" action="ppaction://media"/></p:cNvPr>
+                <p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr>
+                <p:nvPr>
+                  <a:audioFile r:link="{{audioRelId}}"/>
+                  <p:extLst>
+                    <p:ext uri="{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}">
+                      <p14:media xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" r:embed="{{mediaRelId}}"/>
+                    </p:ext>
+                  </p:extLst>
+                </p:nvPr>
+              </p:nvPicPr>
+              <p:blipFill><a:blip r:embed="{{iconRelId}}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>
+              <p:spPr>
+                <a:xfrm><a:off x="{{x}}" y="{{y}}"/><a:ext cx="{{AudioIconSize}}" cy="{{AudioIconSize}}"/></a:xfrm>
+                <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+              </p:spPr>
+            </p:pic>
+            """));
+
+        if (slide.GetFirstChild<Timing>() is not null)
+        {
+            exportNotifier.Warn(
+                $"The template slide already has animations, so the audio does not start automatically: {fileName}");
+
+            return;
+        }
+
+        // Starts with the slide, stops when it ends. "showWhenStopped=0" hides the shape during the show.
+        var timing = new Timing($$"""
+            <p:timing xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
+              <p:tnLst>
+                <p:par>
+                  <p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot">
+                    <p:childTnLst>
+                      <p:seq concurrent="1" nextAc="seek">
+                        <p:cTn id="2" dur="indefinite" nodeType="mainSeq">
+                          <p:childTnLst>
+                            <p:par>
+                              <p:cTn id="3" fill="hold">
+                                <p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst>
+                                <p:childTnLst>
+                                  <p:par>
+                                    <p:cTn id="4" fill="hold">
+                                      <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+                                      <p:childTnLst>
+                                        <p:par>
+                                          <p:cTn id="5" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="afterEffect">
+                                            <p:stCondLst><p:cond delay="0"/></p:stCondLst>
+                                            <p:childTnLst>
+                                              <p:cmd type="call" cmd="playFrom(0.0)">
+                                                <p:cBhvr>
+                                                  <p:cTn id="6" dur="1" fill="hold"/>
+                                                  <p:tgtEl><p:spTgt spid="{{shapeId}}"/></p:tgtEl>
+                                                </p:cBhvr>
+                                              </p:cmd>
+                                            </p:childTnLst>
+                                          </p:cTn>
+                                        </p:par>
+                                      </p:childTnLst>
+                                    </p:cTn>
+                                  </p:par>
+                                </p:childTnLst>
+                              </p:cTn>
+                            </p:par>
+                          </p:childTnLst>
+                        </p:cTn>
+                        <p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>
+                        <p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst>
+                      </p:seq>
+                      <p:audio>
+                        <p:cMediaNode vol="80000" showWhenStopped="0">
+                          <p:cTn id="7" fill="hold" display="0">
+                            <p:stCondLst><p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond></p:stCondLst>
+                            <p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst>
+                          </p:cTn>
+                          <p:tgtEl><p:spTgt spid="{{shapeId}}"/></p:tgtEl>
+                        </p:cMediaNode>
+                      </p:audio>
+                    </p:childTnLst>
+                  </p:cTn>
+                </p:par>
+              </p:tnLst>
+            </p:timing>
+            """);
+
+        // Order within a slide: cSld, clrMapOvr, transition, timing, extLst
+        if (slide.GetFirstChild<SlideExtensionList>() is { } extensions)
+        {
+            slide.InsertBefore(timing, extensions);
+        }
+        else
+        {
+            slide.Append(timing);
+        }
+    }
+
+    private async Task TryAttachMediaAsync(PresentationDocument document, SlidePart slidePart, string mediaFileName,
+        MediaType mediaType, string mediaShape, CancellationToken ct)
     {
         try
         {
@@ -763,16 +881,19 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
 
             if (mediaType == MediaType.Audio)
             {
-                ReplaceMediaAudio(
+                AddBackgroundAudio(
+                    document: document,
                     slidePart: slidePart,
-                    audioBytes: mediaBytes);
+                    audioBytes: mediaBytes,
+                    fileName: mediaFileName);
             }
             else
             {
                 ReplaceMediaImage(
                     slidePart: slidePart,
                     imageBytes: mediaBytes,
-                    fileName: mediaFileName);
+                    fileName: mediaFileName,
+                    mediaShape: mediaShape);
             }
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)

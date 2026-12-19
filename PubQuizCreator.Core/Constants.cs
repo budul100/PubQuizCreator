@@ -71,31 +71,31 @@ public static class Constants
     // Similarity thresholds for "similar" — worth checking
     public const double SimilarityThresholdMedium = 0.70;
 
-    // Name of the answer shape
+    // Default name of the answer shape. Can be overridden in the settings.
     public const string TemplateShapeAnswer = "Answer";
 
-    // Name of the optional answer note shape
+    // Default name of the optional answer note shape. Can be overridden in the settings.
     public const string TemplateShapeAnswerDescription = "AnswerDescription";
 
-    // Name of the content shape
+    // Default name of the content shape. Can be overridden in the settings.
     public const string TemplateShapeMedia = "Media";
 
-    // Name of the question shape
+    // Default name of the question shape. Can be overridden in the settings.
     public const string TemplateShapeQuestion = "Question";
 
-    // Name of the question shape
+    // Default name of the optional question note shape. Can be overridden in the settings.
     public const string TemplateShapeQuestionDescription = "QuestionDescription";
 
-    // Name of the title shape
+    // Default name of the title shape. Can be overridden in the settings.
     public const string TemplateShapeTitle = "Title";
 
-    // Name of the answer template slide
+    // Default name of the answer template slide. Can be overridden in the settings.
     public const string TemplateSlideAnswer = "Answer";
 
-    // Name of the image/video template slide
+    // Default name of the image template slide. Can be overridden in the settings.
     public const string TemplateSlideMedia = "Media";
 
-    // Name of the question template slide
+    // Default name of the question template slide. Can be overridden in the settings.
     public const string TemplateSlideQuestion = "Question";
 
     // Maximum recommended character length for the short question text (used in presentation).
