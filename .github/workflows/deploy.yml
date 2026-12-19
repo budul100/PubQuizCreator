@@ -20,6 +20,4 @@ jobs:
           script: |
             set -e
             cd /opt/$APP
-            docker compose pull
-            docker compose up -d --no-build --remove-orphans
-            docker image prune -f
+            ./update.sh

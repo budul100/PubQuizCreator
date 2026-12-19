@@ -10,6 +10,14 @@ end_of_line = crlf
 [*.{xml,config,csproj,props,targets,xaml}]
 indent_size = 2
 
+# YAML files (workflows, compose)
+[*.{yml,yaml}]
+indent_size = 2
+
+# Server scripts run on Linux, bash fails on CRLF
+[*.sh]
+end_of_line = lf
+
 # C# files
 [*.cs]
 
@@ -40,6 +48,10 @@ csharp_style_prefer_index_operator = true:suggestion
 csharp_style_prefer_range_operator = true:suggestion
 csharp_style_implicit_object_creation_when_type_is_apparent = true:suggestion
 csharp_style_namespace_declarations = file_scoped:warning
+
+# Always use braces
+csharp_prefer_braces = true:warning
+dotnet_diagnostic.IDE0011.severity = warning
 
 # No local functions (personal preference)
 csharp_style_prefer_local_over_anonymous_function = false:silent
@@ -197,8 +209,16 @@ dotnet_diagnostic.CA1305.severity = warning
 [{Views,Services,X2IVU}/**.cs]
 dotnet_diagnostic.CA1305.severity = suggestion
 
+# CA1305 for nested project folders: the sections above are anchored at the repository root,
+# so "**/" is needed to match folders below a project folder, e.g. <Repo>/Models/.
+[**/{Importers,Exporters,Converters,Models,Helpers}/**.cs]
+dotnet_diagnostic.CA1305.severity = warning
+
+[**/{Views,Services,X2IVU}/**.cs]
+dotnet_diagnostic.CA1305.severity = suggestion
+
 # Tests: culture-sensitive APIs allowed, test names like Method_Scenario_ExpectedResult use underscores on purpose
-# Matches <Repo>Tests/ at the root (*Tests) and below any parent folder (**/*Tests)
+# Matches <Repo>.Tests/ at the root (*Tests) and below any parent folder (**/*Tests)
 [{*Tests,**/*Tests}/**.cs]
 dotnet_diagnostic.CA1305.severity = suggestion
 dotnet_diagnostic.CA1707.severity = none

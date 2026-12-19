@@ -1,3 +1,6 @@
+# Server scripts are not part of the image
+_Server/
+
 # Build output and IDE files must never overwrite the restore layer
 **/bin/
 **/obj/
