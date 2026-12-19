@@ -12,7 +12,7 @@ DATA_ITEMS=(data media templates settings.override.json)
 
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 DUMP_FILENAME="${APPNAME}_${TIMESTAMP}.sql.gz"
-FILES_FILENAME="${APPNAME}_files_${TIMESTAMP}.tar.gz"
+FILES_FILENAME="${APPNAME}_${TIMESTAMP}_files.tar.gz"
 
 HIDRIVE_PATH="hidrive:users/budul/Backups/PubQuizCreator"
 BACKUP_DIR="/var/backups/${APPNAME}"
@@ -79,10 +79,10 @@ if [ -f "${FILES_FILE}" ]; then
 fi
 
 echo "=== Cleaning up local backups older than 7 days ==="
-find "${BACKUP_DIR}" \( -name "${APPNAME}_*.sql.gz" -o -name "${APPNAME}_files_*.tar.gz" \) -mtime +7 -delete
+find "${BACKUP_DIR}" \( -name "${APPNAME}_*.sql.gz" -o -name "${APPNAME}_*_files.tar.gz" \) -mtime +7 -delete
 
 echo "=== Cleaning up remote backups (keep last 3) ==="
-for pattern in "${APPNAME}_*.sql.gz" "${APPNAME}_files_*.tar.gz"; do
+for pattern in "${APPNAME}_*.sql.gz" "${APPNAME}_*_files.tar.gz"; do
     rclone lsf "${HIDRIVE_PATH}/" --files-only --include "${pattern}" \
         | sort \
         | head -n -3 \
