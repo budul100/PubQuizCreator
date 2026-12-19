@@ -21,6 +21,12 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
     // 1x1 transparent PNG
     private const string IconBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==";
 
+    // Video types PowerPoint plays reliably
+    private static readonly HashSet<string> videoExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".m4v", ".mov", ".mp4"
+    };
+
     #endregion Private Fields
 
     #region Public Methods
@@ -79,18 +85,21 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
 
                 var hasFile = !string.IsNullOrWhiteSpace(question.MediaFile);
 
-                // Only images use the media template, audio is added to the question slide as background sound
+                // Images and videos use the media template, audio belongs on the question slide
                 var hasImage = hasFile && question.MediaType == MediaType.Image;
                 var hasAudio = hasFile && question.MediaType == MediaType.Audio;
+                var hasVideo = hasFile && question.MediaType == MediaType.Video;
 
-                // Videos cannot be embedded into the slide, so they are skipped with a hint
-                if (hasFile && question.MediaType == MediaType.Video)
+                // Only types PowerPoint plays reliably are embedded, the others are skipped with a hint
+                if (hasVideo && !videoExtensions.Contains(Path.GetExtension(question.MediaFile!)))
                 {
                     exportNotifier.Warn(
-                        $"Video is not supported in the PowerPoint export and was skipped: {question.MediaFile}");
+                        $"Video type is not supported in the PowerPoint export (use .mp4 or .mov) and was skipped: {question.MediaFile}");
+
+                    hasVideo = false;
                 }
 
-                var sourceTemplate = (hasImage ? mediaTemplate : default)
+                var sourceTemplate = (hasImage || hasVideo ? mediaTemplate : default)
                     ?? questionTemplate
                     ?? answerTemplate;
 
@@ -109,6 +118,9 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                 UpdateSlideIdentifier(
                     slidePart: clonedSlide,
                     slideName: $"Slide{slideIndex}");
+
+                // Template slides are usually hidden, the exported slides must show up in the presentation
+                clonedSlide.Slide?.Show = null;
 
                 var title = GetTitle(
                     titleFormat: titleFormat,
@@ -167,15 +179,29 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                     slidePart: clonedSlide,
                     text: notes);
 
-                // Without audio the shape and its animation must go, otherwise the template sound would play
+                // Unused media shapes go together with their animation, otherwise the template content would show or play
                 if (!hasAudio)
                 {
-                    RemoveAudioShape(
+                    RemoveShape(
                         slidePart: clonedSlide,
                         shapeName: names.ShapeAudio);
                 }
 
-                if (hasImage || hasAudio)
+                if (!hasVideo)
+                {
+                    RemoveShape(
+                        slidePart: clonedSlide,
+                        shapeName: names.ShapeVideo);
+                }
+
+                if (!hasImage)
+                {
+                    RemoveShape(
+                        slidePart: clonedSlide,
+                        shapeName: names.ShapeMedia);
+                }
+
+                if (hasImage || hasAudio || hasVideo)
                 {
                     await TryAttachMediaAsync(
                         document: doc,
@@ -184,6 +210,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                         mediaType: question.MediaType,
                         mediaShape: names.ShapeMedia,
                         audioShape: names.ShapeAudio,
+                        videoShape: names.ShapeVideo,
                         ct: ct);
                 }
 
@@ -342,24 +369,6 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         };
     }
 
-    private static (string? AudioRelId, string? MediaRelId) GetAudioRelIds(Picture picture)
-    {
-        var properties = picture.NonVisualPictureProperties?
-            .ApplicationNonVisualDrawingProperties;
-
-        // PowerPoint stores the sound twice: as audio link and as media embed (2010+)
-        var audioRelId = properties?
-            .GetFirstChild<Drawing.AudioFromFile>()?.Link?.Value;
-
-        var mediaRelId = properties?
-            .Descendants<DocumentFormat.OpenXml.Office2010.PowerPoint.Media>()
-            .FirstOrDefault()?.Embed?.Value;
-
-        return (
-            string.IsNullOrEmpty(audioRelId) ? null : audioRelId,
-            string.IsNullOrEmpty(mediaRelId) ? null : mediaRelId);
-    }
-
     private static string GetDescription(string? questionText, string? description)
     {
         var builder = new StringBuilder();
@@ -391,6 +400,24 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
             ".svg" => "image/svg+xml",
             _ => "image/png"
         };
+    }
+
+    private static (string? FileRelId, string? MediaRelId) GetMediaRelIds(Picture picture)
+    {
+        var properties = picture.NonVisualPictureProperties?
+            .ApplicationNonVisualDrawingProperties;
+
+        // PowerPoint stores audio and video twice: as file link and as media embed (2010+)
+        var fileRelId = properties?.GetFirstChild<Drawing.AudioFromFile>()?.Link?.Value
+            ?? properties?.GetFirstChild<Drawing.VideoFromFile>()?.Link?.Value;
+
+        var mediaRelId = properties?
+            .Descendants<DocumentFormat.OpenXml.Office2010.PowerPoint.Media>()
+            .FirstOrDefault()?.Embed?.Value;
+
+        return (
+            string.IsNullOrEmpty(fileRelId) ? null : fileRelId,
+            string.IsNullOrEmpty(mediaRelId) ? null : mediaRelId);
     }
 
     private static SlidePart[] GetOrderedSlideParts(PresentationPart presentationPart)
@@ -557,6 +584,15 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
             newValue: position);
     }
 
+    private static string GetVideoContentType(string extension)
+    {
+        return extension switch
+        {
+            ".mov" => "video/quicktime",
+            _ => "video/mp4"
+        };
+    }
+
     private static Dictionary<string, SlidePart> MapTemplateSlides(SlidePart[] slideParts)
     {
         var result = new Dictionary<string, SlidePart>(StringComparer.OrdinalIgnoreCase);
@@ -681,7 +717,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         }
     }
 
-    private static void RemoveAudioShape(SlidePart slidePart, string shapeName)
+    private static void RemoveShape(SlidePart slidePart, string shapeName)
     {
         var slide = slidePart.Slide;
         var picture = slide is null
@@ -704,11 +740,11 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                 shapeId: shapeId.Value);
         }
 
-        var (audioRelId, mediaRelId) = GetAudioRelIds(picture);
+        var (fileRelId, mediaRelId) = GetMediaRelIds(picture);
 
         picture.Remove();
 
-        foreach (var relId in new[] { audioRelId, mediaRelId }.OfType<string>().Distinct())
+        foreach (var relId in new[] { fileRelId, mediaRelId }.OfType<string>().Distinct())
         {
             if (slidePart.DataPartReferenceRelationships.Any(r => r.Id == relId))
             {
@@ -717,9 +753,9 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         }
     }
 
-    // Replaces the sound of the audio shape of the template and keeps its position in the animation sequence
-    private static bool ReplaceAudio(PresentationDocument document, SlidePart slidePart, byte[] audioBytes,
-        string fileName, string shapeName)
+    // Replaces the file of the audio or video shape of the template and keeps its position in the animation sequence
+    private static bool ReplaceMedia(PresentationDocument document, SlidePart slidePart, byte[] bytes,
+        string fileName, string shapeName, bool isVideo)
     {
         var slide = slidePart.Slide;
         var picture = slide is null
@@ -733,8 +769,8 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
             return false;
         }
 
-        var (audioRelId, mediaRelId) = GetAudioRelIds(picture);
-        var firstRelId = audioRelId ?? mediaRelId;
+        var (fileRelId, mediaRelId) = GetMediaRelIds(picture);
+        var firstRelId = fileRelId ?? mediaRelId;
 
         if (firstRelId is null)
         {
@@ -742,12 +778,15 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         }
 
         var extension = Path.GetExtension(fileName).ToLowerInvariant();
-        var contentType = GetAudioContentType(extension);
+
+        var contentType = isVideo
+            ? GetVideoContentType(extension)
+            : GetAudioContentType(extension);
 
         var current = slidePart.DataPartReferenceRelationships
             .FirstOrDefault(r => r.Id == firstRelId)?.DataPart;
 
-        using var stream = new MemoryStream(audioBytes);
+        using var stream = new MemoryStream(bytes);
 
         // Same type: the existing part is overwritten
         if (current is MediaDataPart existing
@@ -765,13 +804,32 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
 
         replacement.FeedData(stream);
 
-        if (audioRelId is not null)
+        if (fileRelId is not null)
         {
-            slidePart.DeleteReferenceRelationship(audioRelId);
+            slidePart.DeleteReferenceRelationship(fileRelId);
 
-            slidePart.AddAudioReferenceRelationship(
-                mediaDataPart: replacement,
-                id: audioRelId);
+            if (isVideo)
+            {
+                slidePart.AddVideoReferenceRelationship(
+                    mediaDataPart: replacement,
+                    id: fileRelId);
+
+                var videoFile = picture.NonVisualPictureProperties?
+                    .ApplicationNonVisualDrawingProperties?
+                    .GetFirstChild<Drawing.VideoFromFile>();
+
+                // The SDK offers no property for the type attribute of the video link
+                videoFile?.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute(
+                    qualifiedName: "contentType",
+                    namespaceUri: string.Empty,
+                    value: contentType));
+            }
+            else
+            {
+                slidePart.AddAudioReferenceRelationship(
+                    mediaDataPart: replacement,
+                    id: fileRelId);
+            }
         }
 
         if (mediaRelId is not null)
@@ -1057,7 +1115,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
     }
 
     private async Task TryAttachMediaAsync(PresentationDocument document, SlidePart slidePart, string mediaFileName,
-        MediaType mediaType, string mediaShape, string audioShape, CancellationToken ct)
+        MediaType mediaType, string mediaShape, string audioShape, string videoShape, CancellationToken ct)
     {
         try
         {
@@ -1067,12 +1125,13 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
 
             if (mediaType == MediaType.Audio)
             {
-                var isReplaced = ReplaceAudio(
+                var isReplaced = ReplaceMedia(
                     document: document,
                     slidePart: slidePart,
-                    audioBytes: mediaBytes,
+                    bytes: mediaBytes,
                     fileName: mediaFileName,
-                    shapeName: audioShape);
+                    shapeName: audioShape,
+                    isVideo: false);
 
                 if (!isReplaced)
                 {
@@ -1084,6 +1143,22 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                         slidePart: slidePart,
                         audioBytes: mediaBytes,
                         fileName: mediaFileName);
+                }
+            }
+            else if (mediaType == MediaType.Video)
+            {
+                var isReplaced = ReplaceMedia(
+                    document: document,
+                    slidePart: slidePart,
+                    bytes: mediaBytes,
+                    fileName: mediaFileName,
+                    shapeName: videoShape,
+                    isVideo: true);
+
+                if (!isReplaced)
+                {
+                    exportNotifier.Warn(
+                        $"No video shape \"{videoShape}\" with a video found in the template slide, the video was skipped: {mediaFileName}");
                 }
             }
             else

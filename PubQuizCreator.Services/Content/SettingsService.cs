@@ -65,6 +65,7 @@ public class SettingsService(IConfiguration configuration)
             ShapeQuestion = OrDefault(configured.ShapeQuestion, Constants.TemplateShapeQuestion),
             ShapeQuestionDescription = OrDefault(configured.ShapeQuestionDescription, Constants.TemplateShapeQuestionDescription),
             ShapeTitle = OrDefault(configured.ShapeTitle, Constants.TemplateShapeTitle),
+            ShapeVideo = OrDefault(configured.ShapeVideo, Constants.TemplateShapeVideo),
             SlideAnswer = OrDefault(configured.SlideAnswer, Constants.TemplateSlideAnswer),
             SlideMedia = OrDefault(configured.SlideMedia, Constants.TemplateSlideMedia),
             SlideQuestion = OrDefault(configured.SlideQuestion, Constants.TemplateSlideQuestion)

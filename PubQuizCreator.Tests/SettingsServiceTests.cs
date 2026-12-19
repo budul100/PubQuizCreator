@@ -98,6 +98,7 @@ public class SettingsServiceTests
         Assert.Equal(Constants.TemplateShapeQuestion, result.ShapeQuestion);
         Assert.Equal(Constants.TemplateShapeQuestionDescription, result.ShapeQuestionDescription);
         Assert.Equal(Constants.TemplateShapeTitle, result.ShapeTitle);
+        Assert.Equal(Constants.TemplateShapeVideo, result.ShapeVideo);
         Assert.Equal(Constants.TemplateSlideAnswer, result.SlideAnswer);
         Assert.Equal(Constants.TemplateSlideMedia, result.SlideMedia);
         Assert.Equal(Constants.TemplateSlideQuestion, result.SlideQuestion);

@@ -92,6 +92,9 @@ public static class Constants
     // Default name of the title shape. Can be overridden in the settings.
     public const string TemplateShapeTitle = "Title";
 
+    // Default name of the video shape, which holds the clip and its animation in the template. Can be overridden in the settings.
+    public const string TemplateShapeVideo = "Video";
+
     // Default name of the answer template slide. Can be overridden in the settings.
     public const string TemplateSlideAnswer = "Answer";
 

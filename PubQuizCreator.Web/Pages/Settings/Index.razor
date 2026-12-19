@@ -184,14 +184,20 @@ else
                                placeholder="@Constants.TemplateShapeAudio" />
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label mb-1 small">Media (image / video)</label>
+                        <label class="form-label mb-1 small">Media (image)</label>
                         <input class="form-control font-monospace" @bind="settings.Placeholders.ShapeMedia"
                                placeholder="@Constants.TemplateShapeMedia" />
                     </div>
+                    <div class="col-md-4">
+                        <label class="form-label mb-1 small">Video</label>
+                        <input class="form-control font-monospace" @bind="settings.Placeholders.ShapeVideo"
+                               placeholder="@Constants.TemplateShapeVideo" />
+                    </div>
                 </div>
                 <div class="form-text">
-                    The audio shape belongs on the question slide. Its sound is replaced and it plays at its position in the
-                    animation sequence of the template. Without such a shape, the audio starts with the slide.
+                    The audio shape belongs on the question slide, the image and video shapes on the media slide.
+                    Audio and video files are replaced and play at their position in the animation sequence of the template.
+                    Without an audio shape, the audio starts with the slide. Without a video shape, videos are skipped.
                 </div>
             </div>
         </div>

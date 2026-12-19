@@ -21,6 +21,8 @@ public class Placeholders
 
     public string ShapeTitle { get; set; } = TemplateShapeTitle;
 
+    public string ShapeVideo { get; set; } = TemplateShapeVideo;
+
     public string SlideAnswer { get; set; } = TemplateSlideAnswer;
 
     public string SlideMedia { get; set; } = TemplateSlideMedia;
