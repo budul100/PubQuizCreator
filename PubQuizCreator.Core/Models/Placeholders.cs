@@ -13,7 +13,7 @@ public class Placeholders
 
     public string ShapeAudio { get; set; } = TemplateShapeAudio;
 
-    public string ShapeMedia { get; set; } = TemplateShapeMedia;
+    public string ShapeImage { get; set; } = TemplateShapeImage;
 
     public string ShapeQuestion { get; set; } = TemplateShapeQuestion;
 
@@ -27,9 +27,11 @@ public class Placeholders
 
     public string SlideAudio { get; set; } = TemplateSlideAudio;
 
-    public string SlideMedia { get; set; } = TemplateSlideMedia;
+    public string SlideImage { get; set; } = TemplateSlideImage;
 
     public string SlideQuestion { get; set; } = TemplateSlideQuestion;
+
+    public string SlideVideo { get; set; } = TemplateSlideVideo;
 
     #endregion Public Properties
 }

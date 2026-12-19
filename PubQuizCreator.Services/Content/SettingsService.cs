@@ -61,15 +61,16 @@ public class SettingsService(IConfiguration configuration)
             ShapeAnswer = OrDefault(configured.ShapeAnswer, Constants.TemplateShapeAnswer),
             ShapeAnswerDescription = OrDefault(configured.ShapeAnswerDescription, Constants.TemplateShapeAnswerDescription),
             ShapeAudio = OrDefault(configured.ShapeAudio, Constants.TemplateShapeAudio),
-            ShapeMedia = OrDefault(configured.ShapeMedia, Constants.TemplateShapeMedia),
+            ShapeImage = OrDefault(configured.ShapeImage, Constants.TemplateShapeImage),
             ShapeQuestion = OrDefault(configured.ShapeQuestion, Constants.TemplateShapeQuestion),
             ShapeQuestionDescription = OrDefault(configured.ShapeQuestionDescription, Constants.TemplateShapeQuestionDescription),
             ShapeTitle = OrDefault(configured.ShapeTitle, Constants.TemplateShapeTitle),
             ShapeVideo = OrDefault(configured.ShapeVideo, Constants.TemplateShapeVideo),
             SlideAnswer = OrDefault(configured.SlideAnswer, Constants.TemplateSlideAnswer),
             SlideAudio = OrDefault(configured.SlideAudio, Constants.TemplateSlideAudio),
-            SlideMedia = OrDefault(configured.SlideMedia, Constants.TemplateSlideMedia),
-            SlideQuestion = OrDefault(configured.SlideQuestion, Constants.TemplateSlideQuestion)
+            SlideImage = OrDefault(configured.SlideImage, Constants.TemplateSlideImage),
+            SlideQuestion = OrDefault(configured.SlideQuestion, Constants.TemplateSlideQuestion),
+            SlideVideo = OrDefault(configured.SlideVideo, Constants.TemplateSlideVideo)
         };
     }
 

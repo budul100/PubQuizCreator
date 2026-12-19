@@ -94,15 +94,16 @@ public class SettingsServiceTests
         Assert.Equal(Constants.TemplateShapeAnswer, result.ShapeAnswer);
         Assert.Equal(Constants.TemplateShapeAnswerDescription, result.ShapeAnswerDescription);
         Assert.Equal(Constants.TemplateShapeAudio, result.ShapeAudio);
-        Assert.Equal(Constants.TemplateShapeMedia, result.ShapeMedia);
+        Assert.Equal(Constants.TemplateShapeImage, result.ShapeImage);
         Assert.Equal(Constants.TemplateShapeQuestion, result.ShapeQuestion);
         Assert.Equal(Constants.TemplateShapeQuestionDescription, result.ShapeQuestionDescription);
         Assert.Equal(Constants.TemplateShapeTitle, result.ShapeTitle);
         Assert.Equal(Constants.TemplateShapeVideo, result.ShapeVideo);
         Assert.Equal(Constants.TemplateSlideAnswer, result.SlideAnswer);
         Assert.Equal(Constants.TemplateSlideAudio, result.SlideAudio);
-        Assert.Equal(Constants.TemplateSlideMedia, result.SlideMedia);
+        Assert.Equal(Constants.TemplateSlideImage, result.SlideImage);
         Assert.Equal(Constants.TemplateSlideQuestion, result.SlideQuestion);
+        Assert.Equal(Constants.TemplateSlideVideo, result.SlideVideo);
     }
 
     [Fact]

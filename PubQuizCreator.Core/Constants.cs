@@ -80,8 +80,8 @@ public static class Constants
     // Default name of the audio shape, which holds the sound and its animation in the template. Can be overridden in the settings.
     public const string TemplateShapeAudio = "Audio";
 
-    // Default name of the content shape. Can be overridden in the settings.
-    public const string TemplateShapeMedia = "Media";
+    // Default name of the image shape. Can be overridden in the settings.
+    public const string TemplateShapeImage = "Image";
 
     // Default name of the question shape. Can be overridden in the settings.
     public const string TemplateShapeQuestion = "Question";
@@ -101,11 +101,14 @@ public static class Constants
     // Default name of the audio template slide. Can be overridden in the settings.
     public const string TemplateSlideAudio = "Audio";
 
-    // Default name of the image and video template slide. Can be overridden in the settings.
-    public const string TemplateSlideMedia = "Media";
+    // Default name of the image template slide. Can be overridden in the settings.
+    public const string TemplateSlideImage = "Image";
 
     // Default name of the question template slide. Can be overridden in the settings.
     public const string TemplateSlideQuestion = "Question";
+
+    // Default name of the video template slide. Can be overridden in the settings.
+    public const string TemplateSlideVideo = "Video";
 
     // Maximum recommended character length for the short question text (used in presentation).
     public const int TextShortWarnLength = 100;

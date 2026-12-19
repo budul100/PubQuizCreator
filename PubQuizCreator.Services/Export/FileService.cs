@@ -66,7 +66,8 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
 
             var questionTemplate = templateMap.GetValueOrDefault(names.SlideQuestion);
             var audioTemplate = templateMap.GetValueOrDefault(names.SlideAudio);
-            var mediaTemplate = templateMap.GetValueOrDefault(names.SlideMedia);
+            var imageTemplate = templateMap.GetValueOrDefault(names.SlideImage);
+            var videoTemplate = templateMap.GetValueOrDefault(names.SlideVideo);
             var answerTemplate = templateMap.GetValueOrDefault(names.SlideAnswer);
 
             var titleFormat = settingsService.GetFormatTitle();
@@ -102,9 +103,11 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
 
                 var preferredTemplate = hasAudio
                     ? audioTemplate
-                    : hasImage || hasVideo
-                        ? mediaTemplate
-                        : null;
+                    : hasVideo
+                        ? videoTemplate ?? imageTemplate
+                        : hasImage
+                            ? imageTemplate
+                            : null;
 
                 var sourceTemplate = preferredTemplate
                     ?? questionTemplate
@@ -205,7 +208,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                 {
                     RemoveShape(
                         slidePart: clonedSlide,
-                        shapeName: names.ShapeMedia);
+                        shapeName: names.ShapeImage);
                 }
 
                 if (hasImage || hasAudio || hasVideo)
@@ -215,7 +218,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                         slidePart: clonedSlide,
                         mediaFileName: question.MediaFile!,
                         mediaType: question.MediaType,
-                        mediaShape: names.ShapeMedia,
+                        imageShape: names.ShapeImage,
                         audioShape: names.ShapeAudio,
                         videoShape: names.ShapeVideo,
                         ct: ct);
@@ -627,7 +630,8 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         {
             names.SlideQuestion,
             names.SlideAudio,
-            names.SlideMedia,
+            names.SlideImage,
+            names.SlideVideo,
             names.SlideAnswer
         };
 
@@ -852,13 +856,13 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         return true;
     }
 
-    private static void ReplaceMediaImage(SlidePart slidePart, byte[] imageBytes, string fileName, string mediaShape)
+    private static void ReplaceMediaImage(SlidePart slidePart, byte[] imageBytes, string fileName, string imageShape)
     {
         var slide = slidePart.Slide;
 
         var mediaPic = slide?.Descendants<Picture>()
             .FirstOrDefault(pic => pic.NonVisualPictureProperties?
-                .NonVisualDrawingProperties?.Name?.Value == mediaShape);
+                .NonVisualDrawingProperties?.Name?.Value == imageShape);
 
         if (mediaPic?.BlipFill?.Blip is not { Embed.Value: { } relId } blip)
         {
@@ -1123,7 +1127,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
     }
 
     private async Task TryAttachMediaAsync(PresentationDocument document, SlidePart slidePart, string mediaFileName,
-        MediaType mediaType, string mediaShape, string audioShape, string videoShape, CancellationToken ct)
+        MediaType mediaType, string imageShape, string audioShape, string videoShape, CancellationToken ct)
     {
         try
         {
@@ -1175,7 +1179,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                     slidePart: slidePart,
                     imageBytes: mediaBytes,
                     fileName: mediaFileName,
-                    mediaShape: mediaShape);
+                    imageShape: imageShape);
             }
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
