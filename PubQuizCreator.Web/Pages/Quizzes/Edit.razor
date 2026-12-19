@@ -69,15 +69,15 @@ else
         @if (quiz.Rounds.Any(r => r.IsTiebreaker))
         {
             <div class="btn-group">
-                <button class="btn btn-sm btn-outline-secondary @(IsSelectionActive(TiebreakerFilter.Only) ? "active" : "")"
-                        title="Select tiebreaker rounds only"
-                        @onclick="() => SelectRounds(TiebreakerFilter.Only)">
-                    Tiebreaker
-                </button>
                 <button class="btn btn-sm btn-outline-secondary @(IsSelectionActive(TiebreakerFilter.Without) ? "active" : "")"
                         title="Select all rounds except tiebreakers"
                         @onclick="() => SelectRounds(TiebreakerFilter.Without)">
                     Regular
+                </button>
+                <button class="btn btn-sm btn-outline-secondary @(IsSelectionActive(TiebreakerFilter.Only) ? "active" : "")"
+                        title="Select tiebreaker rounds only"
+                        @onclick="() => SelectRounds(TiebreakerFilter.Only)">
+                    Tiebreaker
                 </button>
             </div>
         }
