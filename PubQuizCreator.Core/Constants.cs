@@ -4,6 +4,9 @@ public static class Constants
 {
     #region Public Fields
 
+    // Name of the application, used for the browser tab title
+    public const string AppName = "Pub Quiz Creator";
+
     // Similarities based on L2 distance with mxbai-embed-large (1024 dimensions).
     // Range is roughly 0.0 (identical) to ~1.1 (unrelated).
     public const string AutoOpenGetter = "getAutoOpenCapture";

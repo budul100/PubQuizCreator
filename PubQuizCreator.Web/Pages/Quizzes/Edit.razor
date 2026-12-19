@@ -9,7 +9,7 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
-<PageTitle>@(quiz?.Title ?? "Quiz")</PageTitle>
+<AppTitle Title="@(quiz?.Title ?? "Quiz")" />
 
 @if (quiz == null)
 {

@@ -1,4 +1,4 @@
-﻿@using PubQuizCreator.Services.App
+@using PubQuizCreator.Services.App
 @using PubQuizCreator.Web.Shared.Main
 <Router AppAssembly="@typeof(App).Assembly">
     <Found Context="routeData">
@@ -6,7 +6,7 @@
         <FocusOnNavigate RouteData="@routeData" Selector="h1" />
     </Found>
     <NotFound>
-        <PageTitle>Not found</PageTitle>
+        <AppTitle Title="Not found" />
         <LayoutView Layout="@typeof(MainLayout)">
             <p role="alert">Sorry, there's nothing at this address.</p>
         </LayoutView>

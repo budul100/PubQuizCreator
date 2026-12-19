@@ -1,4 +1,4 @@
-﻿@page "/templates"
+@page "/templates"
 @using PubQuizCreator.Services.App
 @using PubQuizCreator.Services.Data
 @inject TemplateService TemplateService
@@ -6,7 +6,7 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
-<PageTitle>Templates</PageTitle>
+<AppTitle Title="Templates" />
 
 <PageHeader Title="Templates">
     <button class="btn btn-primary btn-sm" @onclick="() => showCreate = true">+ New template</button>
