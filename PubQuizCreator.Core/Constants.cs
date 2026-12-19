@@ -98,7 +98,10 @@ public static class Constants
     // Default name of the answer template slide. Can be overridden in the settings.
     public const string TemplateSlideAnswer = "Answer";
 
-    // Default name of the image template slide. Can be overridden in the settings.
+    // Default name of the audio template slide. Can be overridden in the settings.
+    public const string TemplateSlideAudio = "Audio";
+
+    // Default name of the image and video template slide. Can be overridden in the settings.
     public const string TemplateSlideMedia = "Media";
 
     // Default name of the question template slide. Can be overridden in the settings.

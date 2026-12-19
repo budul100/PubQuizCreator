@@ -25,6 +25,8 @@ public class Placeholders
 
     public string SlideAnswer { get; set; } = TemplateSlideAnswer;
 
+    public string SlideAudio { get; set; } = TemplateSlideAudio;
+
     public string SlideMedia { get; set; } = TemplateSlideMedia;
 
     public string SlideQuestion { get; set; } = TemplateSlideQuestion;

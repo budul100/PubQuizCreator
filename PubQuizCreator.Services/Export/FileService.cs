@@ -65,6 +65,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
             var templateMap = MapTemplateSlides(slideParts);
 
             var questionTemplate = templateMap.GetValueOrDefault(names.SlideQuestion);
+            var audioTemplate = templateMap.GetValueOrDefault(names.SlideAudio);
             var mediaTemplate = templateMap.GetValueOrDefault(names.SlideMedia);
             var answerTemplate = templateMap.GetValueOrDefault(names.SlideAnswer);
 
@@ -85,7 +86,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
 
                 var hasFile = !string.IsNullOrWhiteSpace(question.MediaFile);
 
-                // Images and videos use the media template, audio belongs on the question slide
+                // Audio, images and videos have their own template slides, the question slide is the fallback
                 var hasImage = hasFile && question.MediaType == MediaType.Image;
                 var hasAudio = hasFile && question.MediaType == MediaType.Audio;
                 var hasVideo = hasFile && question.MediaType == MediaType.Video;
@@ -99,7 +100,13 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
                     hasVideo = false;
                 }
 
-                var sourceTemplate = (hasImage || hasVideo ? mediaTemplate : default)
+                var preferredTemplate = hasAudio
+                    ? audioTemplate
+                    : hasImage || hasVideo
+                        ? mediaTemplate
+                        : null;
+
+                var sourceTemplate = preferredTemplate
                     ?? questionTemplate
                     ?? answerTemplate;
 
@@ -619,6 +626,7 @@ public class FileService(MediaService mediaService, SettingsService settingsServ
         var templateSlideNames = new[]
         {
             names.SlideQuestion,
+            names.SlideAudio,
             names.SlideMedia,
             names.SlideAnswer
         };
