@@ -1,9 +1,16 @@
+/* Wrapper is the reference point for the clear button inside the field */
 .unidirectional-input-wrapper {
     position: relative;
     display: flex;
     width: 100%;
     flex: 1 1 0;
     min-width: 0;
+}
+
+.unidirectional-input-wrapper .form-control {
+    flex: 1;
+    /* Keeps long text from running below the clear button */
+    padding-right: 1.8rem;
 }
 
 .unidirectional-input-clear-btn {
@@ -21,16 +28,11 @@
     z-index: 10;
 }
 
+.unidirectional-input-clear-btn:hover {
+    color: #000000;
+}
+
 /* No clear button while the field is empty. Pure CSS, so it reacts while typing without a server render */
 .unidirectional-input-wrapper .form-control:placeholder-shown ~ .unidirectional-input-clear-btn {
     display: none;
-}
-
-.unidirectional-input-clear-btn:hover {
-    color: #000;
-}
-
-.unidirectional-input-wrapper .form-control {
-    flex: 1;
-    padding-right: 1.8rem;
 }

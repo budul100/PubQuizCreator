@@ -17,7 +17,9 @@
     <div style="flex: 1; min-width: 0;">
 
         <PageHeader Title="Ideas">
-            <a class="btn btn-primary btn-sm" href="/ideas/new">+ New idea</a>
+            <a class="btn btn-primary btn-sm" href="/ideas/new" title="New idea" aria-label="New idea">
+                <span class="oi oi-plus" aria-hidden="true"></span>
+            </a>
         </PageHeader>
 
         <div class="d-flex flex-column gap-2 mb-3">
@@ -51,17 +53,17 @@
                     <button class="btn btn-outline-secondary btn-sm @GetSortClass(IdeaSort.Newest)"
                             title="Newest first"
                             @onclick="() => SetSort(IdeaSort.Newest)">
-                        <span class="oi oi-calendar" /> <span class="oi oi-arrow-bottom" />
+                        <span class="oi oi-calendar" aria-hidden="true"></span> <span class="oi oi-arrow-bottom" aria-hidden="true"></span>
                     </button>
                     <button class="btn btn-outline-secondary btn-sm @GetSortClass(IdeaSort.Oldest)"
                             title="Oldest first"
                             @onclick="() => SetSort(IdeaSort.Oldest)">
-                        <span class="oi oi-calendar" /> <span class="oi oi-arrow-top" />
+                        <span class="oi oi-calendar" aria-hidden="true"></span> <span class="oi oi-arrow-top" aria-hidden="true"></span>
                     </button>
                     <button class="btn btn-outline-secondary btn-sm @GetSortClass(IdeaSort.Random)"
                             title="Random order (click again to reshuffle)"
                             @onclick="() => SetSort(IdeaSort.Random)">
-                        <span class="oi oi-random" />
+                        <span class="oi oi-random" aria-hidden="true"></span>
                     </button>
                 </div>
 
@@ -73,7 +75,9 @@
         {
             <div class="alert alert-info d-flex align-items-center gap-2 py-2">
                 <span>Category assigned.</span>
-                <button class="btn btn-sm btn-outline-secondary" @onclick="UndoAssignAsync">Undo</button>
+                <button class="btn btn-sm btn-outline-secondary" title="Undo" aria-label="Undo" @onclick="UndoAssignAsync">
+                    <span class="oi oi-action-undo" aria-hidden="true"></span>
+                </button>
             </div>
         }
 
@@ -138,17 +142,17 @@
                                    href="https://www.google.com/search?q=@Uri.EscapeDataString(idea.Text)"
                                    target="_blank"
                                    title="Google this idea">
-                                    <span class="oi oi-magnifying-glass" />
+                                    <span class="oi oi-magnifying-glass" aria-hidden="true"></span>
                                 </a>
                                 <a class="btn btn-outline-primary btn-sm"
                                    href="/questions/new?ideaId=@idea.Id"
                                    title="Turn into question">
-                                    <span class="oi oi-arrow-right" />
+                                    <span class="oi oi-arrow-right" aria-hidden="true"></span>
                                 </a>
                                 <button class="btn btn-outline-danger btn-sm"
                                         title="Delete"
                                         @onclick="() => DeleteAsync(idea.Id)">
-                                    <span class="oi oi-trash" />
+                                    <span class="oi oi-trash" aria-hidden="true"></span>
                                 </button>
                             </div>
 

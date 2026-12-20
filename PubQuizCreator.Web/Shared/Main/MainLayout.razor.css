@@ -1,3 +1,4 @@
+/* Phones: column (top menu, then content). From 641px on: row (sidebar left, content right) */
 .page {
     position: relative;
     display: flex;
@@ -6,6 +7,8 @@
 
 main {
     flex: 1;
+    /* Lets wide tables scroll inside the column instead of widening the page */
+    min-width: 0;
 }
 
 .sidebar {
@@ -15,21 +18,10 @@ main {
 .top-row {
     background-color: #f7f7f7;
     border-bottom: 1px solid #d6d5d5;
-    justify-content: flex-end;
     height: 3.5rem;
     display: flex;
     align-items: center;
 }
-
-    .top-row ::deep a, .top-row .btn-link {
-        white-space: nowrap;
-        margin-left: 1.5rem;
-    }
-
-    .top-row a:first-child {
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
 
 /* Below 992px there is no room for title, search and badges side by side: next to the 250px
    sidebar the search box would shrink to nothing. !important beats Bootstrap's .d-flex. */
@@ -52,15 +44,17 @@ main {
         top: 0;
         display: flex;
         flex-direction: column;
+        flex-shrink: 0;
     }
 
     .top-row {
         position: sticky;
         top: 0;
-        z-index: 1;
+        z-index: 10;
     }
 
-    .top-row, article {
+    .top-row,
+    article {
         padding-left: 2rem !important;
         padding-right: 1.5rem !important;
     }

@@ -67,13 +67,24 @@
         </div>
     </div>
 
-    <div class="d-grid gap-2">
-        <button class="btn btn-primary btn-lg"
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary"
+                title="Save idea"
+                aria-label="Save idea"
                 @onclick="SaveAsync"
                 disabled="@(string.IsNullOrWhiteSpace(text) || saving)">
-            @(saving ? "Saving…" : "Save idea")
+            @if (saving)
+            {
+                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            }
+            else
+            {
+                <span class="oi oi-hard-drive" aria-hidden="true"></span>
+            }
         </button>
-        <a class="btn btn-outline-secondary" href="/ideas">Go to ideas list</a>
+        <a class="btn btn-outline-secondary" href="/ideas" title="Go to ideas list" aria-label="Go to ideas list">
+            <span class="oi oi-list" aria-hidden="true"></span>
+        </a>
     </div>
 
 </div>

@@ -1,10 +1,23 @@
 # PubQuizCreator
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Build](https://github.com/budul100/PubQuizCreator/actions/workflows/build.yml/badge.svg)](https://github.com/budul100/PubQuizCreator/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/github/license/budul100/PubQuizCreator)](LICENSE)
+[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
 
-Self-hosted quiz management and export application.
+Self-hosted web application to prepare pub quizzes: manage questions, plan rounds and export them as slides, PDF or JSON.
 
-PubQuizCreator is a self-hosted web application for managing pub quiz questions, rounds, and templates, and for exporting completed quizzes as PowerPoint presentations, PDF documents, or JSON data. It uses PostgreSQL with the pgvector extension to store questions and to find similar ones via Ollama embeddings.
+Companion of [PubQuizMaster](https://github.com/budul100/PubQuizMaster), which runs the quiz night itself and reads the JSON export of this app.
+
+## Features
+
+| Area                | Description                                                                                                                                                      |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Search              | Search across questions, ideas and quizzes (Ctrl+K), with semantic matches when Ollama is online.                                                                |
+| Question Management | Create, edit and categorize questions with attachments (image, audio, video). Tracks usage across quizzes and detects duplicates via vector similarity.          |
+| Idea Inbox          | Quick-capture brainstorming ideas (with optional media) before turning them into fully formulated questions.                                                     |
+| Quiz Planning       | Assemble quizzes from rounds and slots. Round templates, category coverage insights and drag-and-drop ordering.                                                  |
+| Multi-format Export | Export selected rounds as PowerPoint decks (`.pptx` or bundled `.zip`), printable overview sheets (`.pdf`) or structured data (`.json`).                         |
+| AI Fact-Checking    | One-click clipboard prompt for an external AI review (e.g. Gemini, ChatGPT), based on a customizable prompt template.                                            |
 
 ## Technology Stack
 
@@ -14,10 +27,20 @@ PubQuizCreator is a self-hosted web application for managing pub quiz questions,
 | Database   | PostgreSQL 16 with pgvector                   |
 | Embeddings | Ollama (`mxbai-embed-large`, 1024 dimensions) |
 | Export     | PowerPoint (.pptx), PDF (QuestPDF), JSON      |
+| Tests      | xUnit v3 on Microsoft.Testing.Platform        |
 | Container  | Docker / Docker Compose                       |
 | Registry   | GitHub Container Registry (ghcr.io)           |
 
----
+## Project Layout
+
+```text
+PubQuizCreator.Core       Models, types and interfaces
+PubQuizCreator.Data       AppDbContext, EF Core migrations
+PubQuizCreator.Services   Data, export, content and Ollama services
+PubQuizCreator.Importer   Console tool for bulk import
+PubQuizCreator.Web        Blazor Server UI, pages, components, login
+PubQuizCreator.Tests      xUnit v3 tests
+```
 
 ## Deployment
 
@@ -27,28 +50,32 @@ PubQuizCreator is a self-hosted web application for managing pub quiz questions,
 - An external Docker bridge network named `proxynet` (e.g. for a reverse proxy)
 - Ollama reachable from within the container (configured via `Ollama__BaseUrl`), see [OLLAMA.md](OLLAMA.md) for the server setup
 
-### Services (`docker-compose.yml`)
-
-| Service       | Description                                                       |
-| ------------- | ----------------------------------------------------------------- |
-| `pubquizcreator-db`  | PostgreSQL 16 with pgvector, internal network only, health-checked |
-| `pubquizcreator-web` | Blazor application, connected to `proxynet` and the internal db network |
+### Services
 
 Use [docker-compose.yml](docker-compose.yml) as the template for your server.
 
-Every push to `main` runs the `Build Docker Image` workflow. It builds the `linux/arm64` image, pushes it to `ghcr.io/budul100/pubquizcreator` and deploys it over SSH (`docker compose pull` and `docker compose up -d --no-build` in `/opt/pubquizcreator`). The compose file on the server therefore has to reference `ghcr.io/budul100/pubquizcreator:latest`. The `Deploy Docker Image` workflow repeats only the deployment step and is started manually.
+| Service              | Description                                                             |
+| -------------------- | ----------------------------------------------------------------------- |
+| `pubquizcreator-db`  | PostgreSQL 16 with pgvector, internal network only, health-checked      |
+| `pubquizcreator-web` | Blazor application, connected to `proxynet` and the internal db network |
 
-### Environment Variables (`.env`)
+Every push to `main` runs the `Build Docker Image` workflow. It builds the `linux/arm64` image, pushes it to `ghcr.io/budul100/pubquizcreator` and deploys it over SSH (see [deploy-standard.md](.github/deploy-standard.md)). The compose file on the server therefore has to reference `ghcr.io/budul100/pubquizcreator:latest`. The `Deploy Docker Image` workflow repeats only the deployment step and is started manually.
 
-| Variable                            | Description                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------- |
-| `DB_PASSWORD`                       | PostgreSQL password for the `pubquizcreator` database user                      |
-| `Auth__Username` / `Auth__Password` | Cookie authentication credentials for the web interface                         |
-| `Ollama__BaseUrl`                   | Ollama API endpoint (e.g. `http://host.docker.internal:11434`)                  |
-| `Ollama__EmbeddingModel`            | Optional. Embedding model name, defaults to `mxbai-embed-large`                 |
+### Configuration
+
+Set in `.env`:
+
+| Variable                            | Description                                                                              |
+| ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `DB_PASSWORD`                       | PostgreSQL password for the `pubquizcreator` database user                               |
+| `Auth__Username` / `Auth__Password` | Cookie authentication credentials for the web interface                                  |
+| `Ollama__BaseUrl`                   | Ollama API endpoint (e.g. `http://host.docker.internal:11434`)                           |
+| `Ollama__EmbeddingModel`            | Optional. Embedding model name, defaults to `mxbai-embed-large`                          |
 | `App__SettingsOverridePath`         | Optional. Location of the runtime settings file, defaults to `settings.override.json` next to the app |
 
-### Directory Setup
+Connection string, media and template paths, the Data Protection key volume and the automatic database migration are set in `docker-compose.yml`, not in `.env`.
+
+### Start
 
 Prepare the working directory (e.g. `/opt/pubquizcreator/`):
 
@@ -66,8 +93,6 @@ Create `settings.override.json` before the first start. If the file does not exi
 echo '{}' > settings.override.json
 ```
 
-Connection string, media and template paths, the Data Protection key volume and the automatic database migration are set in `docker-compose.yml`, not in `.env`.
-
 Start the containers:
 
 ```bash
@@ -75,34 +100,19 @@ docker compose pull
 docker compose up -d
 ```
 
----
+## PowerPoint Template
 
-## Features
-
-| Area                | Description                                                                                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Search**          | Search across questions, ideas and quizzes (Ctrl+K), with semantic matches when Ollama is online.                                                            |
-| Question Management | Create, edit, and categorize questions with attachments (image, audio, video). Tracks usage history across quizzes and performs vector-based duplicate detection. |
-| Idea Inbox          | Quick-capture brainstorming ideas (with optional media) before converting them into fully formulated quiz questions.                                          |
-| Quiz Planning       | Assemble quizzes by rounds and slots. Support for round templates, category coverage insights, and drag-and-drop ordering.                                    |
-| Multi-format Export | Export selected rounds into styled PowerPoint decks (`.pptx` or bundled `.zip`), printable overview sheets (`.pdf`), or structured data (`.json`).            |
-| AI Fact-Checking    | One-click clipboard prompt compilation for external AI review (e.g. Gemini, ChatGPT) using customizable prompt templates.                                     |
-
----
-
-## PowerPoint Template Setup
-
-Presentations are generated from `.pptx` or `.potx` templates uploaded in **Settings**. The export service clones and populates slides based on predefined slide and shape names.
+Presentations are generated from `.pptx` or `.potx` templates uploaded in **Settings**. The export clones and fills slides based on predefined slide and shape names. The names can be changed in **Settings** under *Template Placeholders*, an empty field uses the default.
 
 ### Slide Names
 
 The template should contain slides named via the `name` attribute in the presentation XML (`p:cSld`):
 
-| Slide Name | Purpose                                                    |
-| ---------- | ---------------------------------------------------------- |
-| `Question` | Default slide for regular text questions                   |
+| Slide Name | Purpose                                                           |
+| ---------- | ----------------------------------------------------------------- |
+| `Question` | Default slide for regular text questions                          |
 | `Media`    | Slide for questions containing image, audio, or video attachments |
-| `Answer`   | Optional answer template slide                             |
+| `Answer`   | Optional answer template slide                                    |
 
 *Note: Template slides are cloned for each question slot and automatically removed from the exported presentation.*
 
@@ -126,22 +136,20 @@ To verify a slide name in the Immediate Window (`Ctrl + G`):
 ? ActivePresentation.Slides(1).Name
 ```
 
-### Required Shape Names
+### Shape Names
 
 Shape names are **case-sensitive**. Rename shapes using PowerPoint's **Selection Pane** (*Home > Editing > Select > Selection Pane*):
 
-| Shape Name            | Target Content                                                        |
-| --------------------- | --------------------------------------------------------------------- |
-| `Title`               | Slide title (e.g., question number formatted via `TitleFormat`)       |
-| `Question`            | Short question text                                                   |
-| `QuestionDescription` | Extended description / notes                                          |
-| `Answer`              | Answer text                                                           |
-| `AnswerDescription`   | Optional answer notes, left empty if the question has none            |
-| `Media`               | Picture/media placeholder for attached image, audio, or video         |
+| Shape Name            | Target Content                                                  |
+| --------------------- | --------------------------------------------------------------- |
+| `Title`               | Slide title (e.g., question number formatted via `TitleFormat`) |
+| `Question`            | Short question text                                             |
+| `QuestionDescription` | Extended description / notes                                    |
+| `Answer`              | Answer text                                                     |
+| `AnswerDescription`   | Optional answer notes, left empty if the question has none      |
+| `Media`               | Picture/media placeholder for attached image, audio, or video   |
 
 The question and answer notes are also written to the speaker notes of each slide.
-
----
 
 ## Build and Test
 
@@ -164,19 +172,17 @@ docker compose -f docker-compose.dev.yml up -d
 docker compose -f docker-compose.dev.yml exec ollama ollama pull mxbai-embed-large
 ```
 
-Launch the web app directly from your IDE or via CLI:
+Launch the web app from your IDE or via CLI:
 
 ```bash
 dotnet run --project PubQuizCreator.Web --launch-profile "PubQuizCreator (local)"
 ```
 
-Run the tests (xUnit v3 on Microsoft.Testing.Platform):
+Run the tests:
 
 ```bash
 dotnet test
 ```
-
----
 
 ## License
 

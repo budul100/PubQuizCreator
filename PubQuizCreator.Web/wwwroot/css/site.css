@@ -1,6 +1,13 @@
 @import url('open-iconic/font/css/open-iconic-bootstrap.min.css');
 
-html, body {
+/* Look shared with PubQuizMaster. Layout and navigation styles live next to their components. */
+:root {
+    --pqm-card-header-bg: #f8f9fa;
+    --pqm-card-title: #495057;
+}
+
+html,
+body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 }
 
@@ -8,18 +15,26 @@ h1:focus {
     outline: none;
 }
 
-a, .btn-link {
+a,
+.btn-link {
     color: #0071c1;
 }
 
+/* Bootstrap 5.3 reads the button colors from variables, this covers hover and pressed states too */
 .btn-primary {
-    color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
+    --bs-btn-bg: #1b6ec2;
+    --bs-btn-border-color: #1861ac;
+    --bs-btn-hover-bg: #175ea5;
+    --bs-btn-hover-border-color: #16589b;
+    --bs-btn-active-bg: #16589b;
+    --bs-btn-active-border-color: #145292;
+    --bs-btn-disabled-bg: #1b6ec2;
+    --bs-btn-disabled-border-color: #1861ac;
 }
 
 .content {
     padding-top: 1.1rem;
+    padding-bottom: 2rem;
 }
 
 .valid.modified:not([type=checkbox]) {
@@ -43,7 +58,8 @@ a, .btn-link {
     padding: 0.6rem 1.25rem 0.7rem 1.25rem;
     position: fixed;
     width: 100%;
-    z-index: 1000;
+    /* Above the custom modal backdrops (Bootstrap modals use 1050) */
+    z-index: 1060;
 }
 
     #blazor-error-ui .dismiss {
@@ -62,6 +78,34 @@ a, .btn-link {
     .blazor-error-boundary::after {
         content: "An error has occurred."
     }
+
+/* ==========================================================================
+   Card header pattern, shared with PubQuizMaster
+   Markup: <div class="card-header pqm-card-header">
+               <span class="pqm-card-title"><span class="oi oi-..."></span> Title</span>
+               ...actions...
+           </div>
+   Keep Bootstrap's .card-header on the element: it provides the rounded top corners.
+   ========================================================================== */
+.pqm-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background-color: var(--pqm-card-header-bg);
+}
+
+.pqm-card-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--pqm-card-title);
+}
 
 /* Category tags in result lists: one column of equal width, so all texts start at the same position.
    Only from 576px on; on phones the tag stays above the text. */

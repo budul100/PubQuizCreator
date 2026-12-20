@@ -58,7 +58,7 @@
                 <small class="@warnClass">
                     @if (shortLen > warnLength)
                     {
-                        <span>⚠ Too long for presentation — consider shortening.</span>
+                        <span><span class="oi oi-warning" aria-hidden="true"></span> Too long for presentation, consider shortening.</span>
                     }
                 </small>
                 <small class="@warnClass">@shortLen / @warnLength chars</small>
@@ -137,36 +137,51 @@
                        target="_blank"
                        tabindex="@(!CanCheck ? -1 : 0)"
                        aria-disabled="@(!CanCheck)"
-                       title="Search on Google">
-                        🔍 Google
+                       title="Search on Google"
+                       aria-label="Search on Google">
+                        <span class="oi oi-magnifying-glass" aria-hidden="true"></span>
                     </a>
                     <button class="btn btn-outline-secondary"
                             type="button"
                             disabled="@(!CanCheck)"
                             @onclick="OpenAiPromptAsync"
-                            title="Run fact-check prompt in AI (copies prompt to clipboard)">
-                        @(copiedToClipboard ? "✓ Copied to clipboard!" : "🤖 Ask AI")
+                            title="@(copiedToClipboard ? "Copied to clipboard" : "Run fact-check prompt in AI (copies prompt to clipboard)")"
+                            aria-label="Ask AI">
+                        <span class="oi @(copiedToClipboard ? "oi-check" : "oi-comment-square")" aria-hidden="true"></span>
                     </button>
                 </div>
 
                 <div class="d-flex gap-2">
                     @if (!question.IsUnusable)
                     {
-                        <button class="btn btn-primary" type="submit" disabled="@(!CanSave || saving)">
-                            @(saving ? "Saving…" : "Save question")
+                        <button class="btn btn-primary" type="submit"
+                                title="Save question"
+                                aria-label="Save question"
+                                disabled="@(!CanSave || saving)">
+                            @if (saving)
+                            {
+                                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                            }
+                            else
+                            {
+                                <span class="oi oi-hard-drive" aria-hidden="true"></span>
+                            }
                         </button>
 
                         <a class="btn btn-outline-secondary"
+                           title="Cancel"
+                           aria-label="Cancel"
                            href="@(IdeaId.HasValue && IdeaId != Guid.Empty ? "/ideas" : ReturnUrl ?? "/questions")">
-                            Cancel
+                            <span class="oi oi-x" aria-hidden="true"></span>
                         </a>
 
                         <button class="btn btn-outline-warning"
                                 type="button"
                                 disabled="@(string.IsNullOrWhiteSpace(question.Text) || saving)"
                                 @onclick="MarkAsUnusableAsync"
-                                title="Save as unusable — excluded from all lists, but kept for similarity search">
-                            ⚠ Mark as unusable
+                                title="Mark as unusable: excluded from all lists, but kept for similarity search"
+                                aria-label="Mark as unusable">
+                            <span class="oi oi-ban" aria-hidden="true"></span>
                         </button>
 
                         @if (IdeaId.HasValue && IdeaId != Guid.Empty)
@@ -175,8 +190,9 @@
                                     type="button"
                                     disabled="@saving"
                                     @onclick="DiscardIdeaAndGoBackAsync"
-                                    title="Delete this idea without creating a question">
-                                Discard Idea
+                                    title="Discard idea: delete it without creating a question"
+                                    aria-label="Discard idea">
+                                <span class="oi oi-trash" aria-hidden="true"></span>
                             </button>
                         }
                     }
@@ -185,14 +201,18 @@
                         <button class="btn btn-outline-secondary"
                                 type="button"
                                 disabled="@saving"
+                                title="Mark as usable"
+                                aria-label="Mark as usable"
                                 @onclick="MarkAsUsableAsync">
-                            ↩ Mark as usable
+                            <span class="oi oi-action-undo" aria-hidden="true"></span>
                         </button>
 
                         <button class="btn btn-outline-danger"
                                 type="button"
+                                title="Delete"
+                                aria-label="Delete"
                                 @onclick="DeleteAndGoBackAsync">
-                            Delete
+                            <span class="oi oi-trash" aria-hidden="true"></span>
                         </button>
                     }
                 </div>

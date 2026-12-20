@@ -1,4 +1,4 @@
-﻿@if (IsEditing)
+@if (IsEditing)
 {
     <div class="d-flex align-items-center gap-2" @onclick:stopPropagation="true">
         <UnidirectionalInput 
@@ -12,11 +12,17 @@
 
         @if (ShowButtons)
         {
-            <button class="btn btn-success btn-sm text-nowrap" @onclick="ConfirmAsync">
-                @ConfirmLabel
+            <button class="btn btn-success btn-sm"
+                    title="@ConfirmLabel"
+                    aria-label="@ConfirmLabel"
+                    @onclick="ConfirmAsync">
+                <span class="oi oi-check" aria-hidden="true"></span>
             </button>
-            <button class="btn btn-outline-secondary btn-sm text-nowrap" @onclick="CancelAsync">
-                Cancel
+            <button class="btn btn-outline-secondary btn-sm"
+                    title="Cancel"
+                    aria-label="Cancel"
+                    @onclick="CancelAsync">
+                <span class="oi oi-x" aria-hidden="true"></span>
             </button>
         }
     </div>

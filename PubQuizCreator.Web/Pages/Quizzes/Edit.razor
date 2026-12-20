@@ -38,9 +38,11 @@ else
                    @onchange="e => SetDate(e.Value?.ToString())"
                    @onblur="SaveHeaderAsync" />
 
-            <button class="btn btn-sm text-nowrap @(isLocked ? "btn-success" : "btn-outline-secondary")"
+            <button class="btn btn-sm @(isLocked ? "btn-success" : "btn-outline-secondary")"
+                    title="@(isLocked ? "Completed, click to reopen" : "Mark as completed")"
+                    aria-label="@(isLocked ? "Reopen quiz" : "Mark as completed")"
                     @onclick="ToggleCompletedAsync">
-                @(isLocked ? "✓ Completed" : "Mark as completed")
+                <span class="oi @(isLocked ? "oi-check" : "oi-flag")" aria-hidden="true"></span>
             </button>
         </div>
 
@@ -56,14 +58,16 @@ else
 
         <button class="btn btn-sm btn-outline-secondary"
                 title="@(allCollapsed ? "Expand all rounds" : "Collapse all rounds")"
+                aria-label="@(allCollapsed ? "Expand all rounds" : "Collapse all rounds")"
                 @onclick="ToggleAllCollapsed">
-            @(allCollapsed ? "▼ Expand all" : "▶ Collapse all")
+            <span class="oi @(allCollapsed ? "oi-expand-down" : "oi-collapse-up")" aria-hidden="true"></span>
         </button>
 
         <button class="btn btn-sm btn-outline-secondary"
                 title="@(allSelected ? "Deselect all rounds" : "Select all rounds")"
+                aria-label="@(allSelected ? "Deselect all rounds" : "Select all rounds")"
                 @onclick="ToggleAllRounds">
-            @(allSelected ? "☐ Deselect all" : "☑ Select all")
+            <span class="oi @(allSelected ? "oi-x" : "oi-check")" aria-hidden="true"></span>
         </button>
 
         @if (quiz.Rounds.Any(r => r.IsTiebreaker))
@@ -71,13 +75,15 @@ else
             <div class="btn-group">
                 <button class="btn btn-sm btn-outline-secondary @(IsSelectionActive(TiebreakerFilter.Without) ? "active" : "")"
                         title="Select all rounds except tiebreakers"
+                        aria-label="Select all rounds except tiebreakers"
                         @onclick="() => SelectRounds(TiebreakerFilter.Without)">
-                    Regular
+                    <span class="oi oi-list" aria-hidden="true"></span>
                 </button>
                 <button class="btn btn-sm btn-outline-secondary @(IsSelectionActive(TiebreakerFilter.Only) ? "active" : "")"
                         title="Select tiebreaker rounds only"
+                        aria-label="Select tiebreaker rounds only"
                         @onclick="() => SelectRounds(TiebreakerFilter.Only)">
-                    Tiebreaker
+                    <span class="oi oi-bolt" aria-hidden="true"></span>
                 </button>
             </div>
         }
@@ -124,7 +130,7 @@ else
 
                 @if (!isLocked)
                 {
-                    <span class="text-muted flex-shrink-0">☰</span>
+                    <span class="oi oi-menu text-muted flex-shrink-0" aria-hidden="true"></span>
                 }
 
                 <div @onclick:stopPropagation="true"
@@ -140,9 +146,8 @@ else
                         LabelStyle="font-weight: 600;" />
                 </div>
 
-                <span class="text-muted flex-shrink-0">
-                    @(AppState.RoundsCollapsed.Contains(r.Id) ? "▶" : "▼")
-                </span>
+                <span class="oi @(AppState.RoundsCollapsed.Contains(r.Id) ? "oi-chevron-right" : "oi-chevron-bottom") text-muted flex-shrink-0"
+                      aria-hidden="true"></span>
 
                 <div class="flex-grow-1"></div>
 
@@ -161,8 +166,11 @@ else
                          @onmousedown:stopPropagation="true">
                         @if (r.Slots.All(s => s.QuestionId == null))
                         {
-                            <button class="btn btn-outline-danger btn-sm" @onclick="() => RemoveRoundAsync(r.Id)">
-                                <span class="oi oi-trash" />
+                            <button class="btn btn-outline-danger btn-sm"
+                                    title="Remove round"
+                                    aria-label="Remove round"
+                                    @onclick="() => RemoveRoundAsync(r.Id)">
+                                <span class="oi oi-trash" aria-hidden="true"></span>
                             </button>
                         }
                     </div>
@@ -187,8 +195,11 @@ else
                     @if (!isLocked && r.Slots.Count == 0 && addSlotRound?.Id != r.Id)
                     {
                         <div class="list-group-item py-2">
-                            <button class="btn btn-outline-secondary btn-sm" @onclick="() => OpenAddSlot(r, 0)">
-                                + Slot
+                            <button class="btn btn-outline-secondary btn-sm"
+                                    title="Add slot"
+                                    aria-label="Add slot"
+                                    @onclick="() => OpenAddSlot(r, 0)">
+                                <span class="oi oi-plus" aria-hidden="true"></span>
                             </button>
                         </div>
                     }
@@ -226,7 +237,7 @@ else
 
                                     @if (!isLocked)
                                     {
-                                        <span class="text-muted flex-shrink-0">☰</span>
+                                        <span class="oi oi-menu text-muted flex-shrink-0" aria-hidden="true"></span>
                                     }
 
                                     <span class="badge bg-light text-secondary border flex-shrink-0"
@@ -288,12 +299,12 @@ else
                                             <button class="btn btn-outline-secondary btn-sm"
                                                     title="Edit question"
                                                     @onclick="() => EditQuestion(s.Question.Id)">
-                                                <span class="oi oi-pencil" />
+                                                <span class="oi oi-pencil" aria-hidden="true"></span>
                                             </button>
                                             <button class="btn btn-warning btn-sm"
                                                     title="Unassign"
                                                     @onclick="() => UnassignAsync(s.Id)">
-                                                <span class="oi oi-action-undo" />
+                                                <span class="oi oi-action-undo" aria-hidden="true"></span>
                                             </button>
                                         }
                                         else
@@ -301,18 +312,18 @@ else
                                             <button class="btn btn-danger btn-sm"
                                                     title="Remove slot"
                                                     @onclick="() => RemoveSlotAsync(s.Id)">
-                                                <span class="oi oi-trash" />
+                                                <span class="oi oi-trash" aria-hidden="true"></span>
                                             </button>
                                         }
                                         <button class="btn btn-outline-secondary btn-sm"
                                                 title="Insert slot above"
                                                 @onclick="() => OpenAddSlot(r, s.Position - 1)">
-                                            <span class="oi oi-arrow-top" />
+                                            <span class="oi oi-arrow-top" aria-hidden="true"></span>
                                         </button>
                                         <button class="btn btn-outline-secondary btn-sm"
                                                 title="Insert slot below"
                                                 @onclick="() => OpenAddSlot(r, s.Position)">
-                                            <span class="oi oi-arrow-bottom" />
+                                            <span class="oi oi-arrow-bottom" aria-hidden="true"></span>
                                         </button>
                                     </div>
                                 }
@@ -379,12 +390,16 @@ else
     {
         <div class="d-flex gap-2 mb-4 flex-wrap">
             <button class="btn btn-outline-secondary btn-sm"
+                    title="Add empty round"
+                    aria-label="Add empty round"
                     @onclick="AddEmptyRoundAsync">
-                + Empty round
+                <span class="oi oi-plus" aria-hidden="true"></span>
             </button>
             <button class="btn btn-outline-primary btn-sm"
+                    title="Add round from template"
+                    aria-label="Add round from template"
                     @onclick="() => showTemplatePicker = true">
-                + Round from template
+                <span class="oi oi-grid-three-up" aria-hidden="true"></span>
             </button>
         </div>
 
@@ -404,9 +419,11 @@ else
                         }
                     </select>
                     <button class="btn btn-primary btn-sm"
+                            title="Add round"
+                            aria-label="Add round"
                             @onclick="AddRoundFromTemplateAsync"
                             disabled="@(selectedTemplateId == Guid.Empty)">
-                        Add round
+                        <span class="oi oi-check" aria-hidden="true"></span>
                     </button>
                 </div>
             </div>

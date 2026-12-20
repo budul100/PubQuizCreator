@@ -4,13 +4,14 @@
 
 .top-row {
     height: 3.5rem;
-    background-color: rgba(0,0,0,0.4);
+    background-color: rgba(0, 0, 0, 0.4);
 }
 
 .navbar-brand {
     font-size: 1.1rem;
 }
 
+/* Icons of equal width, so all labels start at the same position */
 .oi {
     width: 2rem;
     font-size: 1.1rem;
@@ -31,6 +32,7 @@
         padding-bottom: 1rem;
     }
 
+    /* ::deep reaches the <a> rendered by NavLink, a child component */
     .nav-item ::deep a {
         color: #d7d7d7;
         border-radius: 4px;
@@ -38,20 +40,33 @@
         display: flex;
         align-items: center;
         line-height: 3rem;
+        padding: 0 0.5rem;
     }
 
 .nav-item ::deep a.active {
-    background-color: rgba(255,255,255,0.25);
+    background-color: rgba(255, 255, 255, 0.25);
     color: white;
 }
 
 .nav-item ::deep a:hover {
-    background-color: rgba(255,255,255,0.1);
+    background-color: rgba(255, 255, 255, 0.1);
     color: white;
 }
 
+.nav-divider {
+    border-color: rgba(255, 255, 255, 0.15);
+    margin: 0.5rem 1rem;
+}
+
+.nav-section-label {
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
 .version-info {
-    color: rgba(255,255,255,0.3);
+    color: rgba(255, 255, 255, 0.3);
     font-size: 0.7rem;
     text-align: center;
     padding: 0.75rem;
@@ -63,18 +78,20 @@
     }
 
     .collapse {
-        /* Never collapse the sidebar for wide screens */
+        /* Never collapse the sidebar on wide screens */
         display: block;
     }
 
     .nav-scrollable {
         display: flex;
         flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
     }
 
+    /* Pushes the version to the bottom of the sidebar */
     .version-info {
-        position: fixed;
-        bottom: 0;
-        width: 250px;
+        margin-top: auto;
     }
 }

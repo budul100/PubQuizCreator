@@ -7,7 +7,9 @@
 <AppTitle Title="Quizzes" />
 
 <PageHeader Title="Quizzes">
-    <button class="btn btn-primary btn-sm" @onclick="() => showCreate = true">+ New quiz</button>
+    <button class="btn btn-primary btn-sm" title="New quiz" aria-label="New quiz" @onclick="() => showCreate = true">
+        <span class="oi oi-plus" aria-hidden="true"></span>
+    </button>
 </PageHeader>
 
 <div class="form-check mb-3">
@@ -24,8 +26,12 @@
             <input class="form-control" type="date" @bind="newDate" />
 
             <div class="d-flex gap-2">
-                <button class="btn btn-primary btn-sm" @onclick="CreateAsync">Create</button>
-                <button class="btn btn-outline-secondary btn-sm" @onclick="() => showCreate = false">Cancel</button>
+                <button class="btn btn-primary btn-sm" title="Create" aria-label="Create" @onclick="CreateAsync">
+                    <span class="oi oi-check" aria-hidden="true"></span>
+                </button>
+                <button class="btn btn-outline-secondary btn-sm" title="Cancel" aria-label="Cancel" @onclick="() => showCreate = false">
+                    <span class="oi oi-x" aria-hidden="true"></span>
+                </button>
             </div>
 
         </div>
@@ -58,8 +64,8 @@ else
 
                 @if (quiz.TotalSlots == 0)
                 {
-                    <button class="btn btn-outline-danger btn-sm" title="Delete" @onclick="() => DeleteAsync(quiz)">
-                        <span class="oi oi-trash" />
+                    <button class="btn btn-outline-danger btn-sm" title="Delete" aria-label="Delete" @onclick="() => DeleteAsync(quiz)">
+                        <span class="oi oi-trash" aria-hidden="true"></span>
                     </button>
                 }
                 else if (!quiz.IsCompleted)

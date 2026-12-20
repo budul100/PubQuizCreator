@@ -6,24 +6,29 @@
     <a class="btn btn-outline-secondary btn-sm @DisabledClass"
        href="@PdfHref"
        target="_blank"
-       title="Download PDF">
-        <span class="oi oi-cloud-download" /> PDF
+       title="Download PDF"
+       aria-label="Download PDF">
+        <span class="oi oi-print" aria-hidden="true"></span>
     </a>
 
     @* JSON *@
     <a class="btn btn-outline-secondary btn-sm @DisabledClass"
        href="@JsonHref"
        target="_blank"
-       title="Download JSON">
-        <span class="oi oi-data-transfer-download" /> JSON
+       title="Download JSON"
+       aria-label="Download JSON">
+        <span class="oi oi-code" aria-hidden="true"></span>
     </a>
 
     @* PPTX Dropdown *@
     <div class="btn-group">
         @if (AvailableTemplates.Length == 0)
         {
-            <button class="btn btn-outline-secondary btn-sm" disabled title="No PPTX templates configured">
-                <span class="oi oi-cloud-download" /> PPTX
+            <button class="btn btn-outline-secondary btn-sm"
+                    disabled
+                    title="No PPTX templates configured"
+                    aria-label="No PPTX templates configured">
+                <span class="oi oi-monitor" aria-hidden="true"></span>
             </button>
         }
         else if (AvailableTemplates.Length == 1)
@@ -31,8 +36,9 @@
             <a class="btn btn-outline-secondary btn-sm @DisabledClass"
                href="@PptxHref(AvailableTemplates[0])"
                target="_blank"
-               title="@AvailableTemplates[0]">
-                <span class="oi oi-cloud-download" /> PPTX
+               title="Download PPTX (@AvailableTemplates[0])"
+               aria-label="Download PPTX">
+                <span class="oi oi-monitor" aria-hidden="true"></span>
             </a>
         }
         else
@@ -40,8 +46,10 @@
             <button type="button"
                     class="btn btn-outline-secondary btn-sm dropdown-toggle @DisabledClass"
                     data-bs-toggle="dropdown"
-                    aria-expanded="false">
-                <span class="oi oi-cloud-download" /> PPTX
+                    aria-expanded="false"
+                    title="Download PPTX"
+                    aria-label="Download PPTX">
+                <span class="oi oi-monitor" aria-hidden="true"></span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
                 @foreach (var template in AvailableTemplates)
