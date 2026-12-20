@@ -129,6 +129,12 @@
                                            @onchange="e => ToggleTimeSensitiveAsync(idea.Id, (bool)(e.Value ?? false))" />
                                     <label class="form-check-label small">Time-sensitive</label>
                                 </div>
+                                @if (idea.Contributor != null)
+                                {
+                                    <div class="small text-muted text-truncate mt-1" title="@idea.Contributor.Name">
+                                        <span class="oi oi-person" aria-hidden="true"></span> @idea.Contributor.Name
+                                    </div>
+                                }
                             </div>
 
                             <div style="flex: 1; min-width: 0;">

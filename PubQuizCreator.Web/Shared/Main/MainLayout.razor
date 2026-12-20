@@ -1,5 +1,6 @@
 @using PubQuizCreator.Services.App
 @inherits LayoutComponentBase
+@inject AuthenticationStateProvider AuthState
 @inject QuizService QuizService
 @inject StateService StateService
 @inject NavigationManager Nav
@@ -8,27 +9,43 @@
 <div class="page">
     <ToastVisualizer />
 
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+    @if (!isContributor)
+    {
+        <div class="sidebar">
+            <NavMenu />
+        </div>
+    }
 
     <main>
         <div class="top-row px-4 d-flex justify-content-between align-items-center gap-3">
             <span class="page-title fw-semibold text-secondary text-truncate">@StateService.PageTitle</span>
-            <GlobalSearch />
-            <div class="status-badges d-flex gap-2 align-items-center flex-shrink-0">
-                @if (missingQuestions > 0)
-                {
-                    <span class="badge bg-warning text-dark">@missingQuestions missing questions</span>
-                }
-                else
-                {
-                    <span class="badge bg-success">All slots covered</span>
-                }
-                <span class="badge @(StateService.OllamaOnline ? "bg-success" : "bg-danger")">
-                    Ollama @(StateService.OllamaOnline ? "online" : "offline")
-                </span>
-            </div>
+            @if (isContributor)
+            {
+                <a class="btn btn-outline-secondary btn-sm"
+                   href="/logout"
+                   target="_top"
+                   title="Sign out"
+                   aria-label="Sign out">
+                    <span class="oi oi-account-logout" aria-hidden="true"></span>
+                </a>
+            }
+            else
+            {
+                <GlobalSearch />
+                <div class="status-badges d-flex gap-2 align-items-center flex-shrink-0">
+                    @if (missingQuestions > 0)
+                    {
+                        <span class="badge bg-warning text-dark">@missingQuestions missing questions</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success">All slots covered</span>
+                    }
+                    <span class="badge @(StateService.OllamaOnline ? "bg-success" : "bg-danger")">
+                        Ollama @(StateService.OllamaOnline ? "online" : "offline")
+                    </span>
+                </div>
+            }
         </div>
 
         <article class="content px-4">

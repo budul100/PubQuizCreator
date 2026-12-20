@@ -1,4 +1,4 @@
-﻿using PubQuizCreator.Core.Types;
+using PubQuizCreator.Core.Types;
 
 namespace PubQuizCreator.Core.Models;
 
@@ -9,6 +9,10 @@ public class Idea
     public Category? Category { get; set; }
 
     public Guid? CategoryId { get; set; }
+
+    public Contributor? Contributor { get; set; }
+
+    public Guid? ContributorId { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

@@ -1,4 +1,5 @@
 @page "/ideas/new"
+@attribute [AllowContributor]
 @using PubQuizCreator.Services.App
 @using PubQuizCreator.Services.Data
 @inject IdeaService IdeaService
@@ -82,9 +83,12 @@
                 <span class="oi oi-hard-drive" aria-hidden="true"></span>
             }
         </button>
-        <a class="btn btn-outline-secondary" href="/ideas" title="Go to ideas list" aria-label="Go to ideas list">
-            <span class="oi oi-list" aria-hidden="true"></span>
-        </a>
+        @if (!isContributor)
+        {
+            <a class="btn btn-outline-secondary" href="/ideas" title="Go to ideas list" aria-label="Go to ideas list">
+                <span class="oi oi-list" aria-hidden="true"></span>
+            </a>
+        }
     </div>
 
 </div>

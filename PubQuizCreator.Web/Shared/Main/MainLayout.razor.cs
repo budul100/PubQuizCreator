@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components.Routing;
 using PubQuizCreator.Core;
 using PubQuizCreator.Services.Data;
+using PubQuizCreator.Web.Helpers;
 
 namespace PubQuizCreator.Web.Shared.Main;
 
@@ -11,6 +12,7 @@ public partial class MainLayout
     private readonly CancellationTokenSource cts = new();
 
     private string currentPath = "";
+    private bool isContributor;
     private int missingQuestions;
     private PeriodicTimer? timer;
 
@@ -39,7 +41,8 @@ public partial class MainLayout
 
     protected override void OnAfterRender(bool firstRender)
     {
-        if (!firstRender)
+        if (!firstRender
+            || isContributor)
         {
             return;
         }
@@ -50,6 +53,14 @@ public partial class MainLayout
 
     protected override async Task OnInitializedAsync()
     {
+        // Contributors get a bare layout, the admin status checks are skipped for them
+        var state = await AuthState.GetAuthenticationStateAsync();
+        isContributor = state.User.IsInRole(AuthNames.RoleContributor);
+        if (isContributor)
+        {
+            return;
+        }
+
         currentPath = GetPath();
 
         Nav.LocationChanged += OnLocationChanged;

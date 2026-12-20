@@ -1,0 +1,74 @@
+@inject ContributorService ContributorService
+@inject NavigationManager Nav
+@inject ToastService ToastService
+@inject IJSRuntime JS
+
+<div class="card shadow-sm border-0 mb-3">
+    <div class="card-header pqm-card-header">
+        <span class="pqm-card-title"><span class="oi oi-people" aria-hidden="true"></span> Contributors</span>
+    </div>
+    <div class="card-body d-flex flex-column gap-2">
+        <div class="form-text mt-0">
+            Contributors can only capture ideas. The personal invite link signs them in on their device
+            until you delete the contributor. A new link only replaces the old link, devices that are
+            already signed in stay signed in.
+        </div>
+
+        @if (inviteLink != null)
+        {
+            <div class="alert alert-success py-2 mb-1">
+                <div class="small mb-1">Invite link for <strong>@inviteName</strong> (shown only once):</div>
+                <div class="input-group input-group-sm">
+                    <input class="form-control font-monospace" readonly value="@inviteLink" />
+                    <button class="btn btn-outline-secondary"
+                            type="button"
+                            title="Copy link"
+                            aria-label="Copy link"
+                            @onclick="CopyAsync">
+                        <span class="oi oi-clipboard" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </div>
+        }
+
+        @foreach (var item in contributors)
+        {
+            var contributor = item;
+
+            <div class="d-flex align-items-center gap-2">
+                <span class="flex-grow-1 text-truncate">@contributor.Name</span>
+                <span class="text-muted small">@contributor.CreatedAt.ToString("dd.MM.yyyy")</span>
+                <button class="btn btn-outline-secondary btn-sm"
+                        type="button"
+                        title="New invite link"
+                        aria-label="New invite link"
+                        @onclick="() => RenewAsync(contributor)">
+                    <span class="oi oi-reload" aria-hidden="true"></span>
+                </button>
+                <button class="btn btn-outline-danger btn-sm"
+                        type="button"
+                        title="Delete contributor"
+                        aria-label="Delete contributor"
+                        @onclick="() => DeleteAsync(contributor)">
+                    <span class="oi oi-trash" aria-hidden="true"></span>
+                </button>
+            </div>
+        }
+
+        <div class="input-group input-group-sm">
+            <input class="form-control"
+                   placeholder="Name"
+                   @bind="newName"
+                   @bind:event="oninput"
+                   @onkeydown="OnKeyDownAsync" />
+            <button class="btn btn-outline-primary"
+                    type="button"
+                    title="Add contributor"
+                    aria-label="Add contributor"
+                    disabled="@string.IsNullOrWhiteSpace(newName)"
+                    @onclick="AddAsync">
+                <span class="oi oi-plus" aria-hidden="true"></span>
+            </button>
+        </div>
+    </div>
+</div>

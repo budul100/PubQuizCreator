@@ -15,6 +15,7 @@ Companion of [PubQuizMaster](https://github.com/budul100/PubQuizMaster), which r
 | Search              | Search across questions, ideas and quizzes (Ctrl+K), with semantic matches when Ollama is online.                                                                |
 | Question Management | Create, edit and categorize questions with attachments (image, audio, video). Tracks usage across quizzes and detects duplicates via vector similarity.          |
 | Idea Inbox          | Quick-capture brainstorming ideas (with optional media) before turning them into fully formulated questions.                                                     |
+| Contributors        | Invite friends to capture ideas only. Each contributor gets a personal invite link, the author is shown in the idea list.                                        |
 | Quiz Planning       | Assemble quizzes from rounds and slots. Round templates, category coverage insights and drag-and-drop ordering.                                                  |
 | Multi-format Export | Export selected rounds as PowerPoint decks (`.pptx` or bundled `.zip`), printable overview sheets (`.pdf`) or structured data (`.json`).                         |
 | AI Fact-Checking    | One-click clipboard prompt for an external AI review (e.g. Gemini, ChatGPT), based on a customizable prompt template.                                            |
@@ -38,7 +39,7 @@ PubQuizCreator.Core       Models, types and interfaces
 PubQuizCreator.Data       AppDbContext, EF Core migrations
 PubQuizCreator.Services   Data, export, content and Ollama services
 PubQuizCreator.Importer   Console tool for bulk import
-PubQuizCreator.Web        Blazor Server UI, pages, components, login
+PubQuizCreator.Web        Blazor Server UI, pages, components, login and invites
 PubQuizCreator.Tests      xUnit v3 tests
 ```
 
@@ -74,6 +75,16 @@ Set in `.env`:
 | `App__SettingsOverridePath`         | Optional. Location of the runtime settings file, defaults to `settings.override.json` next to the app |
 
 Connection string, media and template paths, the Data Protection key volume and the automatic database migration are set in `docker-compose.yml`, not in `.env`.
+
+### Contributors
+
+Besides the admin login, other people can be invited to capture ideas (and nothing else):
+
+1. Open **Settings**, add a contributor by name and copy the invite link (shown only once).
+2. Send the link to the person. Opening it signs them in on that device and leads to the capture page, all other pages stay admin only.
+3. *New invite link* replaces the old link, *Delete* ends the access with the next request and keeps the ideas of that person without an author.
+
+Sessions last 30 days after the last visit, the invite link signs in again as long as the contributor exists. Test a link in a private window, as an admin session is not replaced.
 
 ### Start
 

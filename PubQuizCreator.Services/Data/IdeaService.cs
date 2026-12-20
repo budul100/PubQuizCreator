@@ -11,7 +11,8 @@ public class IdeaService(IDbContextFactory<AppDbContext> dbFactory)
     #region Public Methods
 
     public async Task<Idea> CreateAsync(string text, Guid? categoryId, bool isTimeSensitive = false,
-        string? mediaFile = null, MediaType mediaType = MediaType.None, CancellationToken ct = default)
+        string? mediaFile = null, MediaType mediaType = MediaType.None, Guid? contributorId = null,
+        CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
@@ -19,6 +20,7 @@ public class IdeaService(IDbContextFactory<AppDbContext> dbFactory)
         {
             Text = text,
             CategoryId = categoryId.NullIfEmpty(),
+            ContributorId = contributorId.NullIfEmpty(),
             IsTimeSensitive = isTimeSensitive,
             MediaFile = mediaFile,
             MediaType = mediaType
@@ -50,6 +52,7 @@ public class IdeaService(IDbContextFactory<AppDbContext> dbFactory)
 
         return await db.Ideas
             .Include(i => i.Category)
+            .Include(i => i.Contributor)
             .FirstOrDefaultAsync(i => i.Id == id, ct);
     }
 
@@ -59,6 +62,7 @@ public class IdeaService(IDbContextFactory<AppDbContext> dbFactory)
 
         return await db.Ideas
             .Include(i => i.Category)
+            .Include(i => i.Contributor)
             .Where(i => !i.IsProcessed)
             .OrderByDescending(i => i.IsTimeSensitive)
             .ThenByDescending(i => i.CreatedAt)

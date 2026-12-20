@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using PubQuizCreator.Core;
 using PubQuizCreator.Core.Models;
 
@@ -10,6 +10,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     #region Public Properties
 
     public DbSet<Category> Categories { get; set; } = null!;
+
+    public DbSet<Contributor> Contributors { get; set; } = null!;
 
     public DbSet<Idea> Ideas { get; set; } = null!;
 
@@ -32,6 +34,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresExtension("vector");
+
+        modelBuilder.Entity<Contributor>()
+            .HasIndex(c => c.TokenHash)
+            .IsUnique();
+
+        modelBuilder.Entity<Idea>()
+            .HasOne(i => i.Contributor)
+            .WithMany()
+            .HasForeignKey(i => i.ContributorId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.SetNull);
 
         modelBuilder.Entity<Question>()
             .Property(q => q.Embedding)

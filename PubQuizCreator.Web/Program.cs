@@ -1,7 +1,9 @@
 using System.IO.Compression;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
@@ -22,6 +24,10 @@ using QuestPDF.Infrastructure;
 internal sealed class Program
 {
     #region Private Fields
+
+    private const int InviteAttemptsPerMinute = 10;
+
+    private const string InvitePolicy = "invite";
 
     private const int LoginAttemptsPerMinute = 5;
 
@@ -230,6 +236,20 @@ internal sealed class Program
             .OrderBy(r => r.Position).ToArray();
     }
 
+    private static bool IsAllowed(AuthorizationHandlerContext context)
+    {
+        // Everybody without the contributor role is an admin, contributors only get routes that opt in
+        if (!context.User.IsInRole(AuthNames.RoleContributor))
+        {
+            return true;
+        }
+
+        return context.Resource is Microsoft.AspNetCore.Components.RouteData routeData
+            && routeData.PageType.IsDefined(
+                attributeType: typeof(AllowContributorAttribute),
+                inherit: false);
+    }
+
     private static async Task<IResult> LogOutAsync(HttpContext ctx)
     {
         await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -264,6 +284,8 @@ internal sealed class Program
             .AddScoped<QuestionService>();
         builder.Services
             .AddScoped<IdeaService>();
+        builder.Services
+            .AddScoped<ContributorService>();
         builder.Services
             .AddScoped<SearchService>();
         builder.Services
@@ -329,9 +351,17 @@ internal sealed class Program
                 options.LogoutPath = "/logout";
                 options.ExpireTimeSpan = TimeSpan.FromDays(30);
                 options.SlidingExpiration = true;
+                options.Events.OnValidatePrincipal = ValidateContributorAsync;
             });
 
-        builder.Services.AddAuthorization();
+        builder.Services.AddAuthorizationBuilder()
+            .SetDefaultPolicy(new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .RequireAssertion(IsAllowed)
+                .Build())
+            .AddPolicy(
+                name: AuthNames.PolicyMember,
+                configurePolicy: policy => policy.RequireAuthenticatedUser());
 
         // Optional: keep the keys outside the container, otherwise every deployment signs all users out
         var keysPath = builder.Configuration["DataProtection:KeyPath"];
@@ -366,6 +396,16 @@ internal sealed class Program
                         QueueLimit = 0
                     });
             });
+
+            options.AddPolicy(InvitePolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = InviteAttemptsPerMinute,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    }));
         });
 
         QuestPDF.Settings.License = LicenseType.Community;
@@ -401,11 +441,15 @@ internal sealed class Program
         app.UseAuthentication();
         app.UseAuthorization();
 
-        app.MapBlazorHub().RequireAuthorization();
+        app.MapBlazorHub().RequireAuthorization(AuthNames.PolicyMember);
 
         app.MapGet(
             pattern: "/logout",
             handler: LogOutAsync).AllowAnonymous();
+
+        app.MapGet(
+            pattern: "/invite/{token}",
+            handler: RedeemInviteAsync).AllowAnonymous().RequireRateLimiting(InvitePolicy);
 
         app.MapGet(
             pattern: "/export/quiz/{quizId:guid}/pdf",
@@ -430,6 +474,68 @@ internal sealed class Program
         app.MapFallbackToPage("/_Host");
 
         app.Run();
+    }
+
+    private static async Task<IResult> RedeemInviteAsync(string token, ContributorService contributorService,
+        HttpContext ctx, CancellationToken ct)
+    {
+        // An admin session is never replaced by a contributor session, use another browser to test a link
+        if (ctx.User.Identity?.IsAuthenticated == true
+            && !ctx.User.IsInRole(AuthNames.RoleContributor))
+        {
+            return Results.Redirect("/");
+        }
+
+        var contributor = await contributorService.RedeemAsync(
+            token: token,
+            ct: ct);
+        if (contributor is null)
+        {
+            return Results.Text(
+                content: "This invite link is invalid or has been revoked.",
+                statusCode: StatusCodes.Status404NotFound);
+        }
+
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.Name, contributor.Name),
+            new(ClaimTypes.NameIdentifier, contributor.Id.ToString()),
+            new(ClaimTypes.Role, AuthNames.RoleContributor),
+        };
+
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+
+        await ctx.SignInAsync(
+            scheme: CookieAuthenticationDefaults.AuthenticationScheme,
+            principal: new ClaimsPrincipal(identity),
+            properties: new AuthenticationProperties { IsPersistent = true });
+
+        return Results.Redirect("/ideas/new");
+    }
+
+    private static async Task ValidateContributorAsync(CookieValidatePrincipalContext context)
+    {
+        var user = context.Principal;
+        if (user is null
+            || !user.IsInRole(AuthNames.RoleContributor))
+        {
+            return;
+        }
+
+        // Deleting a contributor ends the session with the next request
+        var isValid = Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+            && await context.HttpContext.RequestServices
+                .GetRequiredService<ContributorService>()
+                .ExistsAsync(
+                    id: id,
+                    ct: context.HttpContext.RequestAborted);
+
+        if (!isValid)
+        {
+            context.RejectPrincipal();
+
+            await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        }
     }
 
     #endregion Private Methods
