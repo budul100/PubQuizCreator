@@ -8,6 +8,27 @@ namespace PubQuizCreator.Data.Migrations;
 public partial class Contributors
     : Migration
 {
+    #region Protected Methods
+
+    /// <inheritdoc />
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropForeignKey(
+            name: "FK_Ideas_Contributors_ContributorId",
+            table: "Ideas");
+
+        migrationBuilder.DropTable(
+            name: "Contributors");
+
+        migrationBuilder.DropIndex(
+            name: "IX_Ideas_ContributorId",
+            table: "Ideas");
+
+        migrationBuilder.DropColumn(
+            name: "ContributorId",
+            table: "Ideas");
+    }
+
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
@@ -51,22 +72,5 @@ public partial class Contributors
             onDelete: ReferentialAction.SetNull);
     }
 
-    /// <inheritdoc />
-    protected override void Down(MigrationBuilder migrationBuilder)
-    {
-        migrationBuilder.DropForeignKey(
-            name: "FK_Ideas_Contributors_ContributorId",
-            table: "Ideas");
-
-        migrationBuilder.DropTable(
-            name: "Contributors");
-
-        migrationBuilder.DropIndex(
-            name: "IX_Ideas_ContributorId",
-            table: "Ideas");
-
-        migrationBuilder.DropColumn(
-            name: "ContributorId",
-            table: "Ideas");
-    }
+    #endregion Protected Methods
 }

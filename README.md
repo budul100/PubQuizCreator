@@ -80,7 +80,7 @@ Connection string, media and template paths, the Data Protection key volume and 
 
 Besides the admin login, other people can be invited to capture ideas (and nothing else):
 
-1. Open **Settings**, add a contributor by name and copy the invite link (shown only once).
+1. Open **Contributors** in the navigation, add a contributor by name and copy the invite link (shown only once).
 2. Send the link to the person. Opening it signs them in on that device and leads to the capture page, all other pages stay admin only.
 3. *New invite link* replaces the old link, *Delete* ends the access with the next request and keeps the ideas of that person without an author.
 
