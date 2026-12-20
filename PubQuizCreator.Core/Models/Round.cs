@@ -8,7 +8,7 @@ public class Round
 
     // Derived from the categories: only a round consisting of tiebreaker slots counts
     public bool IsTiebreaker => Slots.Count > 0
-        && Slots.All(s => (s.Category ?? s.Question?.Category)?.IsTiebreaker == true);
+        && Slots.All(s => s.IsTiebreaker);
 
     public int Position { get; set; }
 

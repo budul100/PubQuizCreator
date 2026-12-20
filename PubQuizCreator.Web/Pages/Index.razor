@@ -113,34 +113,48 @@ else
                         <div class="fw-semibold">@nextQuiz.Title</div>
                         <div class="text-muted small mb-3">@nextQuiz.Date.ToString("dd.MM.yyyy")</div>
 
-                        @if (nextTotal == 0)
+                        @if (nextTotal + nextTiebreakerTotal == 0)
                         {
                             <span class="badge bg-secondary">No slots yet</span>
                         }
-                        else if (nextOpen == 0)
-                        {
-                            <span class="badge bg-success fs-6">Complete</span>
-                        }
                         else
                         {
-                            <div class="d-flex align-items-center gap-2 mb-2">
-                                <span class="badge bg-warning text-dark fs-6">
-                                    @nextOpen open
-                                </span>
-                                <span class="text-muted small">of @nextTotal slots</span>
-                            </div>
-                            <div class="progress mb-3" style="height: 8px;">
-                                @{
-                                    var filled = nextTotal - nextOpen;
-                                    var pct = (int)(100.0 * filled / nextTotal);
-                                }
-                                <div class="progress-bar bg-success"
-                                     style="@($"width: {pct}%")"
-                                     role="progressbar"
-                                     aria-valuenow="@pct"
-                                     aria-valuemin="0"
-                                     aria-valuemax="100" />
-                            </div>
+                            if (nextOpen > 0)
+                            {
+                                var filled = nextTotal - nextOpen;
+                                var pct = (int)(100.0 * filled / nextTotal);
+
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="badge bg-warning text-dark fs-6">
+                                        @nextOpen open
+                                    </span>
+                                    <span class="text-muted small">of @nextTotal questions</span>
+                                </div>
+                                <div class="progress mb-3" style="height: 8px;">
+                                    <div class="progress-bar bg-success"
+                                         style="@($"width: {pct}%")"
+                                         role="progressbar"
+                                         aria-valuenow="@pct"
+                                         aria-valuemin="0"
+                                         aria-valuemax="100" />
+                                </div>
+                            }
+                            else if (nextTotal > 0)
+                            {
+                                <span class="badge bg-success fs-6">Complete</span>
+                            }
+
+                            @* Tiebreakers are not counted as questions and only shown while slots are open *@
+                            if (nextTiebreakerOpen > 0)
+                            {
+                                <div class="mb-3">
+                                    <span class="badge bg-info text-dark"
+                                          title="Open tiebreaker slots">
+                                        <span class="oi oi-bolt" aria-hidden="true"></span>
+                                        @nextTiebreakerOpen open
+                                    </span>
+                                </div>
+                            }
                         }
 
     

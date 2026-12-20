@@ -102,8 +102,12 @@ else
     {
         var r = round;
 
-        var totalSlots = r.Slots.Count;
-        var openSlots = r.Slots.Count(s => s.QuestionId == null);
+        @* Tiebreaker slots are counted separately from the question slots *@
+        var questionSlots = r.Slots.Where(s => !s.IsTiebreaker).ToArray();
+        var tiebreakerSlots = r.Slots.Where(s => s.IsTiebreaker).ToArray();
+        var totalSlots = questionSlots.Length;
+        var openSlots = questionSlots.Count(s => s.QuestionId == null);
+        var openTiebreakers = tiebreakerSlots.Count(s => s.QuestionId == null);
 
         <div class="card mb-3"
              draggable="@(isLocked ? "false" : "true")"
@@ -151,12 +155,19 @@ else
 
                 <div class="flex-grow-1"></div>
 
-                @if (r.IsTiebreaker)
+                @if (tiebreakerSlots.Length > 0)
                 {
-                    <span class="badge bg-info text-dark flex-shrink-0">Tiebreaker</span>
+                    <span class="badge bg-info text-dark flex-shrink-0"
+                          title="@(openTiebreakers > 0 ? $"Tiebreaker, {openTiebreakers} of {tiebreakerSlots.Length} open" : "Tiebreaker")">
+                        <span class="oi oi-bolt" aria-hidden="true"></span>
+                        @(openTiebreakers > 0 ? $"{openTiebreakers}/{tiebreakerSlots.Length}" : tiebreakerSlots.Length.ToString())
+                    </span>
                 }
 
-                <SlotBadge Open="openSlots" Total="totalSlots" />
+                @if (totalSlots > 0 || r.Slots.Count == 0)
+                {
+                    <SlotBadge Open="openSlots" Total="totalSlots" />
+                }
 
                 @* Remove-round button: only visible when not locked and round is empty *@
                 @if (!isLocked)

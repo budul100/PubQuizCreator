@@ -1,4 +1,4 @@
-﻿namespace PubQuizCreator.Core.Models;
+namespace PubQuizCreator.Core.Models;
 
 public class RoundSlot
 {
@@ -9,6 +9,9 @@ public class RoundSlot
     public Guid? CategoryId { get; set; }
 
     public Guid Id { get; set; } = Guid.NewGuid();
+
+    // Derived from the categories, a slot without category falls back to the category of its question
+    public bool IsTiebreaker => (Category ?? Question?.Category)?.IsTiebreaker == true;
 
     public int Position { get; set; }
 

@@ -13,6 +13,8 @@ public partial class Index
     private int nextOpen;
     private Quiz? nextQuiz;
     private Tally[]? nextTallies;
+    private int nextTiebreakerOpen;
+    private int nextTiebreakerTotal;
     private int nextTotal;
     private Tally[]? questions;
 
@@ -53,12 +55,15 @@ public partial class Index
         if (nextQuiz != default)
         {
             var slots = nextQuiz.Rounds.SelectMany(r => r.Slots).ToArray();
+            var questionSlots = slots.Where(s => !s.IsTiebreaker).ToArray();
+            var tiebreakerSlots = slots.Where(s => s.IsTiebreaker).ToArray();
 
-            nextTotal = slots.Length;
-            nextOpen = slots.Count(s => s.QuestionId == null);
+            nextTotal = questionSlots.Length;
+            nextOpen = questionSlots.Count(s => s.QuestionId == null);
+            nextTiebreakerTotal = tiebreakerSlots.Length;
+            nextTiebreakerOpen = tiebreakerSlots.Count(s => s.QuestionId == null);
 
-            nextTallies = nextQuiz.Rounds
-                .SelectMany(r => r.Slots)
+            nextTallies = questionSlots
                 .GroupBy(s => s.Category)
                 .Select(g => new Tally(
                     category: g.Key,
