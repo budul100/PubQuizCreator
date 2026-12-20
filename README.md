@@ -144,7 +144,7 @@ End Sub
 To verify a slide name in the Immediate Window (`Ctrl + G`):
 
 ```vba
-? ActivePresentation.Slides(1).Name
+? ActiveWindow.View.Slide.Name
 ```
 
 ### Shape Names
