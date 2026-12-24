@@ -14,6 +14,18 @@ indent_size = 2
 [*.{yml,yaml}]
 indent_size = 2
 
+# Web files (CodeTidy trims trailing whitespace and adds the final newline only where it is set here)
+[*.{html,htm,css,scss,js,mjs,cjs,jsx,ts,tsx,json,svg,vue,svelte}]
+indent_size = 2
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+# Windows scripts (trailing spaces after ^ or a backtick break line continuation)
+[*.{bat,cmd,ps1,psm1,psd1}]
+indent_size = 4
+trim_trailing_whitespace = true
+insert_final_newline = true
+
 # Server scripts run on Linux, bash fails on CRLF
 [*.sh]
 end_of_line = lf
@@ -21,13 +33,13 @@ end_of_line = lf
 # C# files
 [*.cs]
 
-#### Formatting and hygiene (dotnet format whitespace, aligned with CsTidy) ####
+#### Formatting and hygiene (dotnet format whitespace, aligned with CodeTidy) ####
 
 indent_size = 4
 trim_trailing_whitespace = true
 insert_final_newline = true
 
-# System usings first, no blank-line groups inserted (CsTidy sorts the same way)
+# System usings first, no blank-line groups inserted (CodeTidy sorts the same way)
 dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = false
 
